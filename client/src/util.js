@@ -6,6 +6,8 @@ export const CATEGORY_LABELS = {
   drinks: 'Drinks',
 };
 
+export const TYPE_LABELS = { dine_in: 'Dine in', takeaway: 'Takeaway', delivery: 'Delivery' };
+
 export const STATUS_LABELS = {
   new: 'New',
   preparing: 'Preparing',

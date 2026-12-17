@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import PasswordField from './PasswordField.jsx';
+import ThemeButton from './ThemeButton.jsx';
 
 const MODES = {
   login: { title: 'Log in', submit: 'Log in' },
@@ -58,7 +59,10 @@ export default function AuthForm({ notice, onSignedIn }) {
 
   return (
     <>
-      <header><h1>Restaurant Orders</h1></header>
+      <header>
+        <h1>Restaurant Orders</h1>
+        <div className="account"><ThemeButton /></div>
+      </header>
       <main>
         <form className="card auth" onSubmit={handleSubmit}>
           <h2>{MODES[mode].title}</h2>

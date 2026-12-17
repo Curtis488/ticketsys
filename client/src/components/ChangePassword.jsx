@@ -18,8 +18,8 @@ export default function ChangePassword({ email }) {
   }
 
   return (
-    <section className="card auth">
-      <h2>Change password</h2>
+    <section className="card" data-tour="password">
+      <h3>Change password</h3>
       {state === 'sent' ? (
         <p className="success" role="status">
           We sent a link to {email}. Open it within 1 hour to choose a new password. Until then, your password stays the same.
@@ -28,7 +28,7 @@ export default function ChangePassword({ email }) {
         <>
           <p>To confirm it&apos;s you, we&apos;ll email a link to {email}. Open it to choose a new password.</p>
           {error && <p className="error" role="alert">{error}</p>}
-          <button type="button" className="primary" disabled={state === 'sending'} onClick={send}>
+          <button type="button" disabled={state === 'sending'} onClick={send}>
             {state === 'sending' ? 'Sending…' : 'Email me a link'}
           </button>
         </>

@@ -62,10 +62,16 @@ test/api.test.js
 
 ## Features
 
-- **New order**: select dishes, set quantities, choose dine-in or takeaway, and create a ticket
+- **New order**: select dishes and set quantities
+- **Ticket**: check the order, choose dine-in, takeaway or delivery, and create the ticket
 - **Orders**: tickets move `new → preparing → ready → completed`, or are cancelled; refreshes every 5 seconds
 - **History**: every order with its date, time and status, newest first
 - **Menu**: add and edit dishes, change prices, and mark dishes as sold out
+
+The light or dark theme follows the device until someone picks one in **Settings**.
+
+A guided tutorial opens the first time each person logs in on a device, and again from **Settings**.
+Its steps are in `client/src/tutorials.js`.
 
 A starter menu of Ghanaian dishes is added when the menu is empty. Its prices are placeholders.
 
@@ -86,7 +92,7 @@ Prices are whole pesewas (100 = GH₵ 1).
 | PATCH (admin) | `/api/dishes/:id` | any of `name, description, category, price, available` |
 | GET (admin) | `/api/orders` (in progress) | |
 | GET | `/api/orders/history?before=` (50 per page; clients get their own) | |
-| POST (client) | `/api/orders` | `{ type, customer, items: [{ dishId, quantity }], notes? }`, plus `phone` and `location` for takeaway |
+| POST (client) | `/api/orders` | `{ type, customer, items: [{ dishId, quantity }], notes? }`, plus `phone` and `location` for delivery |
 | PATCH | `/api/orders/:id` | `{ status }`; clients can only cancel their own new orders |
 
-Categories are `soups`, `rice`, `grills`, `sides` and `drinks`. Order types are `dine_in` and `takeaway`.
+Categories are `soups`, `rice`, `grills`, `sides` and `drinks`. Order types are `dine_in`, `takeaway` and `delivery`.

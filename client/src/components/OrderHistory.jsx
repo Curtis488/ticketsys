@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { formatDateTime } from '../util.js';
+import PageHead from './PageHead.jsx';
 import Ticket, { confirmMove } from './Ticket.jsx';
 
 const REFRESH_MS = 5000;
@@ -62,7 +63,10 @@ export default function OrderHistory({ title, isAdmin }) {
 
   return (
     <>
-      <h2>{title}</h2>
+      <PageHead
+        title={title}
+        text={isAdmin ? 'Every order, newest first.' : 'Your orders, newest first. The status updates by itself.'}
+      />
       {error && <p className="error" role="alert">{error}</p>}
       {orders?.length === 0 && <p className="muted">No orders yet.</p>}
       {orders?.length > 0 && (

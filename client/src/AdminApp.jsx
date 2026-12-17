@@ -3,6 +3,7 @@ import Shell from './components/Shell.jsx';
 import OrderBoard from './components/OrderBoard.jsx';
 import OrderHistory from './components/OrderHistory.jsx';
 import MenuEditor from './components/MenuEditor.jsx';
+import { ADMIN_TUTORIAL } from './tutorials.js';
 import { useDishes } from './useDishes.js';
 
 const PAGES = { orders: 'Orders', history: 'Order history', menu: 'Edit menu' };
@@ -19,6 +20,9 @@ export default function AdminApp({ user, onLoggedOut }) {
       page={page}
       onPage={setPage}
       userName={user.email}
+      email={user.email}
+      account="admin"
+      tutorial={ADMIN_TUTORIAL}
       onLoggedOut={onLoggedOut}
     >
       {page === 'orders' && <OrderBoard />}

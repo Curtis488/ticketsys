@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import PasswordField from './PasswordField.jsx';
+import ThemeButton from './ThemeButton.jsx';
 
 // `onLeave(changed)` goes back to the app.
 export default function ResetPassword({ token, onLeave }) {
@@ -23,7 +24,10 @@ export default function ResetPassword({ token, onLeave }) {
 
   return (
     <>
-      <header><h1>Restaurant Orders</h1></header>
+      <header>
+        <h1>Restaurant Orders</h1>
+        <div className="account"><ThemeButton /></div>
+      </header>
       <main>
         <form className="card auth" onSubmit={handleSubmit}>
           <h2>Choose a new password</h2>

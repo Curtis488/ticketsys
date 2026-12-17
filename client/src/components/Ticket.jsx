@@ -1,4 +1,4 @@
-import { STATUS_LABELS, formatPrice } from '../util.js';
+import { STATUS_LABELS, TYPE_LABELS, formatPrice } from '../util.js';
 
 const NEXT = {
   new: ['preparing', 'Start preparing'],
@@ -30,8 +30,8 @@ export default function Ticket({ order, time, showStatus, isAdmin, onMove }) {
         <span className="muted">{time}</span>
       </div>
       <div className="muted">
-        {order.type === 'dine_in' ? 'Dine in' : 'Takeaway/Delivery'}
-        {showStatus && <> · <strong className="status">{STATUS_LABELS[order.status]}</strong></>}
+        {showStatus && <strong className={`status ${order.status}`}>{STATUS_LABELS[order.status]}</strong>}
+        {TYPE_LABELS[order.type]}
         {isAdmin && order.clientName && ` · ordered by ${order.clientName}`}
       </div>
       {(order.phone || order.location) && (

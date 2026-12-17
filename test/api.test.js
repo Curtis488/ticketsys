@@ -174,7 +174,7 @@ test('validation errors', async () => {
     order([]),
     order([item, item]),
     order([item], { customer: ' ' }),
-    order([item], { type: 'delivery' }),
+    order([item], { type: 'drone' }),
     ...[0, -1, 1.5, 100, '2', null].map((quantity) => order([{ dishId: jollof.id, quantity }])),
   ];
   for (const body of bad) assert.strictEqual((await call('POST', '/orders', body)).status, 400, JSON.stringify(body));
@@ -344,18 +344,20 @@ test('expired links are refused', async () => {
   assert.strictEqual((await callAs('', 'POST', '/password/reset', { token, password: 'long enough' })).status, 400);
 });
 
-test('takeaway orders need a phone number and location; dine-in orders drop them', async () => {
+test('only delivery orders need, and keep, a phone number and location', async () => {
   const items = [{ dishId: jollof.id, quantity: 1 }];
-  const takeaway = { type: 'takeaway', customer: 'Ama', phone: '+233 24 123 4567', location: 'Osu, Oxford Street' };
-  const { status, body } = await call('POST', '/orders', order(items, takeaway));
+  const delivery = { type: 'delivery', customer: 'Ama', phone: '+233 24 123 4567', location: 'Osu, Oxford Street' };
+  const { status, body } = await call('POST', '/orders', order(items, delivery));
   assert.strictEqual(status, 201);
-  assert.strictEqual(body.phone, takeaway.phone);
-  assert.strictEqual(body.location, takeaway.location);
+  assert.deepStrictEqual([body.type, body.phone, body.location], ['delivery', delivery.phone, delivery.location]);
 
   for (const bad of [{ phone: '' }, { phone: '12345' }, { phone: 'call me 0241234567' }, { location: ' ' }]) {
-    const res = await call('POST', '/orders', order(items, { ...takeaway, ...bad }));
+    const res = await call('POST', '/orders', order(items, { ...delivery, ...bad }));
     assert.strictEqual(res.status, 400, JSON.stringify(bad));
   }
-  const dineIn = await call('POST', '/orders', order(items, { ...takeaway, type: 'dine_in' }));
-  assert.deepStrictEqual([dineIn.body.phone, dineIn.body.location], ['', '']);
+  assert.strictEqual((await call('POST', '/orders', order(items, { type: 'takeaway', customer: 'Ama' }))).status, 201);
+  for (const type of ['takeaway', 'dine_in']) {
+    const other = await call('POST', '/orders', order(items, { ...delivery, type }));
+    assert.deepStrictEqual([other.body.type, other.body.phone, other.body.location], [type, '', '']);
+  }
 });

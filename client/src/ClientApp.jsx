@@ -1,28 +1,43 @@
 import { useState } from 'react';
 import Shell from './components/Shell.jsx';
 import ChangePassword from './components/ChangePassword.jsx';
-import NewOrder, { EMPTY_ORDER } from './components/NewOrder.jsx';
+import NewOrder from './components/NewOrder.jsx';
 import OrderHistory from './components/OrderHistory.jsx';
+import OrderTicket from './components/OrderTicket.jsx';
+import { CLIENT_TUTORIAL } from './tutorials.js';
+import { useDraft } from './useDraft.js';
 import { useDishes } from './useDishes.js';
-
-const PAGES = { new: 'New order', history: 'My orders' };
 
 export default function ClientApp({ user, notice, onLoggedOut }) {
   const [page, setPage] = useState('new');
   const [showNotice, setShowNotice] = useState(true);
   // Kept here so a half-finished order survives a look at another page.
-  const [draft, setDraft] = useState(EMPTY_ORDER);
+  const order = useDraft();
   const { dishes, error, reload } = useDishes(page);
+
+  const pages = {
+    new: 'New order',
+    ticket: order.itemCount ? `Ticket (${order.itemCount})` : 'Ticket',
+    history: 'My orders',
+  };
+
+  function openPage(next) {
+    setPage(next);
+    window.scrollTo(0, 0);
+  }
 
   return (
     <Shell
       title="Restaurant Orders"
-      pages={PAGES}
+      pages={pages}
       page={page}
-      onPage={setPage}
+      onPage={openPage}
       userName={user.name}
+      email={user.email}
+      account={user.id}
+      tutorial={CLIENT_TUTORIAL}
       onLoggedOut={onLoggedOut}
-      accountButton={<button type="button" onClick={() => setPage('password')}>Change password</button>}
+      settings={<ChangePassword email={user.email} />}
     >
       {notice && showNotice && (
         <div className="notice" role="status">
@@ -30,18 +45,20 @@ export default function ClientApp({ user, notice, onLoggedOut }) {
           <button type="button" onClick={() => setShowNotice(false)}>OK</button>
         </div>
       )}
-      {page === 'new' && error && <p className="error" role="alert">{error}</p>}
+      {(page === 'new' || page === 'ticket') && error && <p className="error" role="alert">{error}</p>}
       {page === 'new' && dishes && (
-        <NewOrder
+        <NewOrder dishes={dishes} order={order} onViewTicket={() => openPage('ticket')} />
+      )}
+      {page === 'ticket' && dishes && (
+        <OrderTicket
           dishes={dishes}
-          draft={draft}
-          setDraft={setDraft}
+          order={order}
           reloadDishes={reload}
-          onViewOrders={() => setPage('history')}
+          onViewMenu={() => openPage('new')}
+          onViewOrders={() => openPage('history')}
         />
       )}
-      {page === 'history' && <OrderHistory title={PAGES.history} />}
-      {page === 'password' && <ChangePassword email={user.email} />}
+      {page === 'history' && <OrderHistory title={pages.history} />}
     </Shell>
   );
 }

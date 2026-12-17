@@ -3,7 +3,7 @@ import { checkPassword, createLimiter, hashPassword, hashToken, newToken } from 
 import { passwordEmail, welcomeEmail } from './mailer.js';
 
 const CATEGORIES = ['soups', 'rice', 'grills', 'sides', 'drinks'];
-const ORDER_TYPES = ['dine_in', 'takeaway'];
+const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery'];
 const STATUSES = ['new', 'preparing', 'ready', 'completed', 'cancelled'];
 const MAX_ID = 2147483647; // Postgres integer
 const MAX_PRICE = 1_000_000; // pesewas, i.e. GH₵ 10,000
@@ -74,12 +74,12 @@ function validateDishPatch(body) {
 }
 
 function validateOrder(body) {
-  const isTakeaway = body.type === 'takeaway';
+  const isDelivery = body.type === 'delivery';
   const value = {
     type: body.type,
     customer: str(body.customer, 100),
-    phone: isTakeaway ? str(body.phone, 30) : '',
-    location: isTakeaway ? str(body.location, 200) : '',
+    phone: isDelivery ? str(body.phone, 30) : '',
+    location: isDelivery ? str(body.location, 200) : '',
     notes: str(body.notes, 500),
     items: [],
   };
@@ -87,7 +87,7 @@ function validateOrder(body) {
   if (!ORDER_TYPES.includes(value.type)) errors.push(`type must be one of ${ORDER_TYPES.join(', ')}`);
   else if (!value.customer) errors.push(value.type === 'dine_in' ? 'table is required' : 'customer name is required');
 
-  if (isTakeaway) {
+  if (isDelivery) {
     if (!/^\+?[\d\s()-]+$/.test(value.phone) || !isIntBetween(value.phone.replace(/\D/g, '').length, 9, 15)) {
       errors.push('a valid phone number is required');
     }

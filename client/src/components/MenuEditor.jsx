@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { CATEGORY_LABELS, toPesewas } from '../util.js';
+import PageHead from './PageHead.jsx';
 
 const EMPTY_DISH = { name: '', description: '', category: 'soups', price: '' };
 
@@ -23,7 +24,9 @@ export default function MenuEditor({ dishes, reloadDishes }) {
 
   return (
     <div className="menu-editor">
+      <PageHead title="Edit menu" text="Add dishes, change prices and mark what is available." />
       <div className="card">
+        <h3>Add a dish</h3>
         <DishForm initial={EMPTY_DISH} submitLabel="Add dish" onSave={(dish) => save(() => api.addDish(dish))} />
       </div>
       {error && <p className="error menu-error" role="alert">{error}</p>}
@@ -32,7 +35,7 @@ export default function MenuEditor({ dishes, reloadDishes }) {
         const rows = dishes.filter((d) => d.category === category);
         return rows.length > 0 && (
           <section key={category}>
-            <h2>{label}</h2>
+            <h3 className="section-title">{label}</h3>
             <ul className="card menu-rows">
               {rows.map((d) => d.id === editingId ? (
                 <li key={d.id} className="editing">

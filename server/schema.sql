@@ -36,8 +36,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS dishes_name_idx ON dishes (lower(name));
 
 CREATE TABLE IF NOT EXISTS orders (
   id          integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  type        text NOT NULL CHECK (type IN ('dine_in', 'takeaway')),
-  customer    text NOT NULL, -- table for dine-in, customer name for takeaway
+  type        text NOT NULL CHECK (type IN ('dine_in', 'takeaway', 'delivery')),
+  customer    text NOT NULL, -- table for dine-in, otherwise the customer's name
   notes       text NOT NULL DEFAULT '',
   status      text NOT NULL DEFAULT 'new'
               CHECK (status IN ('new', 'preparing', 'ready', 'completed', 'cancelled')),
@@ -47,7 +47,12 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at);
 
--- Takeaway orders only; empty for dine-in.
+-- Databases made before delivery was its own type have an older rule here.
+ALTER TABLE orders
+  DROP CONSTRAINT IF EXISTS orders_type_check,
+  ADD CONSTRAINT orders_type_check CHECK (type IN ('dine_in', 'takeaway', 'delivery'));
+
+-- Delivery orders (and takeaway orders from before delivery was its own type).
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS location text NOT NULL DEFAULT '';
 
