@@ -1,0 +1,30 @@
+import { useState } from 'react';
+import Shell from './components/Shell.jsx';
+import OrderBoard from './components/OrderBoard.jsx';
+import OrderHistory from './components/OrderHistory.jsx';
+import MenuEditor from './components/MenuEditor.jsx';
+import { useDishes } from './useDishes.js';
+
+const PAGES = { orders: 'Orders', history: 'Order history', menu: 'Edit menu' };
+
+export default function AdminApp({ user, onLoggedOut }) {
+  const [page, setPage] = useState('orders');
+  const { dishes, error, reload } = useDishes(page);
+
+  return (
+    <Shell
+      className="admin"
+      title="Restaurant Admin"
+      pages={PAGES}
+      page={page}
+      onPage={setPage}
+      userName={user.email}
+      onLoggedOut={onLoggedOut}
+    >
+      {page === 'orders' && <OrderBoard />}
+      {page === 'history' && <OrderHistory title={PAGES.history} isAdmin />}
+      {page === 'menu' && error && <p className="error" role="alert">{error}</p>}
+      {page === 'menu' && dishes && <MenuEditor dishes={dishes} reloadDishes={reload} />}
+    </Shell>
+  );
+}

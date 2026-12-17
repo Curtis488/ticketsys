@@ -1,1 +1,92 @@
 # ticketsys
+
+Order tickets for a Ghanaian restaurant: pick dishes, set quantities, and track each ticket through the kitchen. A React frontend (built with Vite), an Express API, and a PostgreSQL database.
+
+## Run
+
+Requires Node 20.12+ and PostgreSQL 13+.
+
+```sh
+npm install
+cp .env.example .env   # then set PGPASSWORD (and adjust the URLs if needed)
+npm run db:setup       # creates the ticketsys and ticketsys_test databases and their tables
+npm run dev            # http://localhost:3000, UI hot-reloads as you edit
+```
+
+### Accounts
+
+There is one **admin** login, set by `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`. It sees all orders and edits the menu.
+
+Anyone can register as a **client** to order, follow their own orders, and cancel one the kitchen hasn't started.
+Clients get a welcome email. To change a password they must open a one-time link sent to their email.
+
+### Email
+
+Set `SMTP_USER` and `SMTP_PASS` in `.env`. For Gmail, use an [app password](https://myaccount.google.com/apppasswords).
+Set `APP_URL` to the app's public address once it is hosted, because the links in emails use it.
+Without email the app still runs, but passwords can't be changed.
+
+The server also creates any missing tables when it starts; the schema is in [server/schema.sql](server/schema.sql).
+
+For production:
+
+```sh
+npm run build      # builds the UI into dist/
+npm start          # serves the built UI and the API
+```
+
+`npm test` runs the API tests against `TEST_DATABASE_URL`. It empties that database's tables first.
+
+Settings come from `.env` or the environment: `DATABASE_URL`, `TEST_DATABASE_URL`, `PGPASSWORD`, and `PORT` (default 3000).
+
+## Layout
+
+```
+server/
+  index.js     starts the server; in dev mode runs Vite inside Express
+  app.js       the Express API routes and validation
+  db.js        PostgreSQL queries
+  schema.sql   tables and indexes
+  env.js       loads .env
+  auth.js      password hashing, session tokens, limits, the admin login
+  mailer.js    sends the welcome and password emails
+scripts/db-setup.js    creates the databases
+client/
+  index.html
+  src/
+    App.jsx            picks the login page, AdminApp.jsx or ClientApp.jsx
+    api.js             calls to the API
+    components/        the pages and forms
+test/api.test.js
+```
+
+## Features
+
+- **New order**: select dishes, set quantities, choose dine-in or takeaway, and create a ticket
+- **Orders**: tickets move `new → preparing → ready → completed`, or are cancelled; refreshes every 5 seconds
+- **History**: every order with its date, time and status, newest first
+- **Menu**: add and edit dishes, change prices, and mark dishes as sold out
+
+A starter menu of Ghanaian dishes is added when the menu is empty. Its prices are placeholders.
+
+## API
+
+Prices are whole pesewas (100 = GH₵ 1).
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/api/me` | |
+| POST | `/api/register` | `{ name, email, password }` |
+| POST | `/api/login` | `{ email, password }` |
+| POST | `/api/logout` | |
+| POST | `/api/password/request` | `{ email }`, or nothing when logged in |
+| POST | `/api/password/reset` | `{ token, password }` |
+| GET | `/api/dishes` | |
+| POST (admin) | `/api/dishes` | `{ name, category, price, description? }` |
+| PATCH (admin) | `/api/dishes/:id` | any of `name, description, category, price, available` |
+| GET (admin) | `/api/orders` (in progress) | |
+| GET | `/api/orders/history?before=` (50 per page; clients get their own) | |
+| POST (client) | `/api/orders` | `{ type, customer, items: [{ dishId, quantity }], notes? }`, plus `phone` and `location` for takeaway |
+| PATCH | `/api/orders/:id` | `{ status }`; clients can only cancel their own new orders |
+
+Categories are `soups`, `rice`, `grills`, `sides` and `drinks`. Order types are `dine_in` and `takeaway`.

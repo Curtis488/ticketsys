@@ -1,0 +1,361 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert';
+import pg from 'pg';
+import { requireEnv } from '../server/env.js';
+import { createApp } from '../server/app.js';
+import { createAdmin } from '../server/auth.js';
+import { createDb } from '../server/db.js';
+
+// Runs against TEST_DATABASE_URL, whose tables are emptied first.
+const testUrl = requireEnv('TEST_DATABASE_URL');
+const admin = new pg.Client({ connectionString: testUrl });
+await admin.connect();
+
+const db = createDb(testUrl);
+await db.migrate();
+await admin.query('TRUNCATE order_items, orders, dishes, sessions, password_resets, users RESTART IDENTITY');
+await db.migrate(); // puts the starter menu back
+await admin.end();
+
+const ADMIN = { email: 'name@restaurant.Admin', password: 'admin-test-pass' };
+const outbox = [];
+let mailWorks = true;
+const mailer = {
+  async send(message) {
+    if (!mailWorks) throw new Error('mail server is down (expected in this test)');
+    outbox.push(message);
+  },
+};
+const server = createApp({ db, admin: createAdmin(ADMIN), mailer, appUrl: 'https://app.test' }).listen(0);
+await new Promise((resolve) => server.once('listening', resolve));
+const base = `http://localhost:${server.address().port}/api`;
+
+after(async () => {
+  server.close();
+  await db.close();
+});
+
+async function callAs(cookie, method, url, body) {
+  const res = await fetch(base + url, {
+    method,
+    headers: { 'Content-Type': 'application/json', cookie },
+    body: body && JSON.stringify(body),
+  });
+  return {
+    status: res.status,
+    body: res.status === 204 ? null : await res.json(),
+    setCookie: res.headers.get('set-cookie'),
+  };
+}
+
+// Registers someone and returns the cookie that keeps them logged in.
+async function register(name, extra) {
+  const account = { name, email: `${name}@example.com`, password: 'correct horse', ...extra };
+  const res = await callAs('', 'POST', '/register', account);
+  assert.strictEqual(res.status, 201);
+  return { cookie: res.setCookie.split(';')[0], setCookie: res.setCookie, ...res.body };
+}
+
+const login = (email, password) => callAs('', 'POST', '/login', { email, password });
+const adminLogin = await login(ADMIN.email, ADMIN.password);
+assert.strictEqual(adminLogin.status, 200);
+const adminCookie = adminLogin.setCookie.split(';')[0];
+const regular = await register('regular');
+// Acts as the admin, except for placing orders, which only clients can do.
+const call = (method, url, body) =>
+  callAs(method === 'POST' && url === '/orders' ? regular.cookie : adminCookie, method, url, body);
+
+const menu = (await call('GET', '/dishes')).body;
+const dish = (name) => menu.find((d) => d.name === name);
+const jollof = dish('Jollof Rice with Chicken');
+const sobolo = dish('Sobolo');
+
+const order = (items, extra) => ({ type: 'dine_in', customer: 'Table 4', items, ...extra });
+
+test('starter menu is added once', async () => {
+  assert.ok(menu.length > 20);
+  await db.migrate();
+  assert.strictEqual((await call('GET', '/dishes')).body.length, menu.length);
+});
+
+test('order lifecycle', async () => {
+  const created = await call('POST', '/orders', order(
+    [{ dishId: jollof.id, quantity: 2 }, { dishId: sobolo.id, quantity: 3, price: 1 }],
+    { notes: 'no pepper' }
+  ));
+  assert.strictEqual(created.status, 201);
+  assert.strictEqual(created.body.status, 'new');
+  assert.strictEqual(created.body.notes, 'no pepper');
+  assert.strictEqual(created.body.total, 2 * jollof.price + 3 * sobolo.price); // client price ignored
+  assert.deepStrictEqual(created.body.items.map((i) => [i.name, i.quantity]), [
+    ['Jollof Rice with Chicken', 2],
+    ['Sobolo', 3],
+  ]);
+  const { id } = created.body;
+  const later = await call('POST', '/orders', order([{ dishId: sobolo.id, quantity: 1 }]));
+
+  const active = await call('GET', '/orders');
+  assert.deepStrictEqual(active.body.map((o) => o.id), [id, later.body.id]);
+
+  for (const status of ['preparing', 'ready', 'completed']) {
+    const res = await call('PATCH', `/orders/${id}`, { status });
+    assert.strictEqual(res.body.status, status);
+  }
+  assert.deepStrictEqual((await call('GET', '/orders')).body.map((o) => o.id), [later.body.id]);
+
+  // History has every order, finished or not, newest first.
+  const history = (await call('GET', '/orders/history')).body;
+  assert.deepStrictEqual(history.orders.map((o) => [o.id, o.status]), [[later.body.id, 'new'], [id, 'completed']]);
+  assert.strictEqual(history.hasMore, false);
+});
+
+test('history pages through all orders without gaps or repeats', async () => {
+  for (let i = 0; i < 55; i++) await call('POST', '/orders', order([{ dishId: sobolo.id, quantity: 1 }]));
+  const first = (await call('GET', '/orders/history')).body;
+  assert.strictEqual(first.orders.length, 50);
+  assert.strictEqual(first.hasMore, true);
+  const second = (await call('GET', `/orders/history?before=${first.orders.at(-1).id}`)).body;
+  assert.strictEqual(second.hasMore, false);
+  const ids = [...first.orders, ...second.orders].map((o) => o.id);
+  assert.deepStrictEqual(ids, Array.from({ length: ids[0] }, (_, i) => ids[0] - i));
+  assert.strictEqual((await call('GET', '/orders/history?before=abc')).status, 400);
+});
+
+test('sold-out dishes cannot be ordered, and nothing is saved', async () => {
+  const before = (await call('GET', '/orders')).body.length;
+  const kelewele = dish('Kelewele');
+  assert.strictEqual((await call('PATCH', `/dishes/${kelewele.id}`, { available: false })).body.available, false);
+
+  const items = [{ dishId: jollof.id, quantity: 1 }, { dishId: kelewele.id, quantity: 1 }];
+  const refused = await call('POST', '/orders', order(items));
+  assert.strictEqual(refused.status, 409);
+  assert.strictEqual(refused.body.error, 'Kelewele is sold out');
+  assert.strictEqual((await call('GET', '/orders')).body.length, before);
+
+  await call('PATCH', `/dishes/${kelewele.id}`, { available: true });
+  assert.strictEqual((await call('POST', '/orders', order(items))).status, 201);
+});
+
+test('changing a price does not alter existing tickets', async () => {
+  const waakye = dish('Waakye Special');
+  const { body: o } = await call('POST', '/orders', order([{ dishId: waakye.id, quantity: 1 }]));
+  const patched = await call('PATCH', `/dishes/${waakye.id}`, { price: 9900 });
+  assert.strictEqual(patched.body.price, 9900);
+  assert.strictEqual(patched.body.available, true);
+  const saved = (await call('GET', '/orders')).body.find((x) => x.id === o.id);
+  assert.strictEqual(saved.total, waakye.price);
+});
+
+test('adding a dish', async () => {
+  const added = await call('POST', '/dishes', { name: 'Gari Foto', category: 'rice', price: 4000 });
+  assert.strictEqual(added.status, 201);
+  assert.strictEqual(added.body.available, true);
+  assert.strictEqual((await call('POST', '/dishes', { name: 'gari foto', category: 'rice', price: 1 })).status, 409);
+});
+
+test('editing a dish', async () => {
+  const redRed = dish('Red Red');
+  const { body: o } = await call('POST', '/orders', order([{ dishId: redRed.id, quantity: 1 }]));
+  const changes = { name: 'Red Red with Fish', description: '', category: 'sides', price: 5000 };
+  const edited = await call('PATCH', `/dishes/${redRed.id}`, changes);
+  assert.deepStrictEqual(edited.body, { id: redRed.id, available: true, ...changes });
+  const saved = (await call('GET', '/orders')).body.find((x) => x.id === o.id);
+  assert.strictEqual(saved.items[0].name, 'Red Red');
+
+  assert.strictEqual((await call('PATCH', `/dishes/${redRed.id}`, { name: 'sobolo' })).status, 409);
+  assert.strictEqual((await call('PATCH', `/dishes/${redRed.id}`, { name: ' ' })).status, 400);
+  assert.strictEqual((await call('PATCH', `/dishes/${redRed.id}`, { category: 'x' })).status, 400);
+  assert.strictEqual((await call('PATCH', '/dishes/9999', { name: 'x' })).status, 404);
+});
+
+test('validation errors', async () => {
+  const item = { dishId: jollof.id, quantity: 1 };
+  const bad = [
+    order([]),
+    order([item, item]),
+    order([item], { customer: ' ' }),
+    order([item], { type: 'delivery' }),
+    ...[0, -1, 1.5, 100, '2', null].map((quantity) => order([{ dishId: jollof.id, quantity }])),
+  ];
+  for (const body of bad) assert.strictEqual((await call('POST', '/orders', body)).status, 400, JSON.stringify(body));
+  assert.strictEqual((await call('POST', '/orders', order([{ dishId: 9999, quantity: 1 }]))).status, 409);
+
+  assert.strictEqual((await call('POST', '/dishes', { name: '', category: 'rice', price: 1 })).status, 400);
+  assert.strictEqual((await call('PATCH', `/dishes/${jollof.id}`, { price: -5 })).status, 400);
+  assert.strictEqual((await call('PATCH', `/dishes/${jollof.id}`, {})).status, 400);
+  assert.strictEqual((await call('PATCH', '/orders/1', { status: 'bogus' })).status, 400);
+  assert.strictEqual((await call('PATCH', '/orders/9999', { status: 'ready' })).status, 404);
+  assert.strictEqual((await call('PATCH', '/orders/abc', { status: 'ready' })).status, 404);
+
+  const badJson = await fetch(base + '/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie: regular.cookie },
+    body: '{not json',
+  });
+  assert.strictEqual(badJson.status, 400);
+  assert.ok((await badJson.json()).error);
+});
+
+test('without logging in, nothing is available', async () => {
+  const requests = [
+    ['GET', '/dishes'], ['POST', '/dishes'], ['PATCH', '/dishes/1'],
+    ['GET', '/orders'], ['GET', '/orders/history'], ['POST', '/orders'], ['PATCH', '/orders/1'],
+  ];
+  for (const cookie of ['', `session=${'0'.repeat(64)}`]) {
+    for (const [method, url] of requests) {
+      assert.strictEqual((await callAs(cookie, method, url)).status, 401, `${method} ${url}`);
+    }
+    assert.strictEqual((await callAs(cookie, 'GET', '/me')).body.user, null);
+  }
+});
+
+test('registration always makes a client, and rejects bad input', async () => {
+  const sly = await register('sly', { role: 'admin' });
+  assert.strictEqual(sly.user.role, 'client');
+  assert.match(sly.setCookie, /HttpOnly/);
+  for (const email of ['name@restaurant.admin', 'other@Restaurant.Admin']) {
+    const res = await callAs('', 'POST', '/register', { name: 'x', email, password: 'long enough' });
+    assert.strictEqual(res.status, 400);
+  }
+  assert.deepStrictEqual(Object.keys(sly.user).sort(), ['email', 'id', 'name', 'role']);
+
+  const account = { name: 'A', email: 'a@example.com', password: 'long enough' };
+  for (const bad of [{ name: '' }, { email: 'nope' }, { email: 'a,b@example.com' }, { password: 'short' }, { password: 12345678 }]) {
+    assert.strictEqual((await callAs('', 'POST', '/register', { ...account, ...bad })).status, 400);
+  }
+  assert.strictEqual((await callAs('', 'POST', '/register', { ...account, email: 'SLY@example.com' })).status, 409);
+});
+
+test('login and logout', async () => {
+  await register('kofi');
+  assert.strictEqual((await login('kofi@example.com', 'wrong')).status, 401);
+  assert.strictEqual((await login('nobody@example.com', 'correct horse')).status, 401);
+  const ok = await login('Kofi@Example.com', 'correct horse');
+  assert.strictEqual(ok.status, 200);
+  assert.strictEqual(ok.body.user.passwordHash, undefined);
+  const cookie = ok.setCookie.split(';')[0];
+  assert.strictEqual((await callAs(cookie, 'GET', '/me')).body.user.name, 'kofi');
+  assert.strictEqual((await callAs(cookie, 'POST', '/logout')).status, 204);
+  assert.strictEqual((await callAs(cookie, 'GET', '/dishes')).status, 401);
+
+  for (let i = 0; i < 10; i++) await login('kofi@example.com', 'wrong');
+  assert.strictEqual((await login('kofi@example.com', 'correct horse')).status, 429);
+});
+
+test('clients only reach their own orders', async () => {
+  const ama = (await register('ama')).cookie;
+  const yaw = (await register('yaw')).cookie;
+  const items = [{ dishId: jollof.id, quantity: 1 }];
+
+  const adminOnly = [
+    ['GET', '/orders'],
+    ['PATCH', `/dishes/${jollof.id}`, { price: 1 }],
+    ['POST', '/dishes', { name: 'Free food', category: 'rice', price: 0 }],
+  ];
+  for (const [method, url, body] of adminOnly) {
+    assert.strictEqual((await callAs(ama, method, url, body)).status, 403, `${method} ${url}`);
+  }
+
+  const { body: first } = await callAs(ama, 'POST', '/orders', order(items));
+  const { body: second } = await callAs(ama, 'POST', '/orders', order(items));
+  const historyIds = async (cookie) => (await callAs(cookie, 'GET', '/orders/history')).body.orders.map((o) => o.id);
+  assert.deepStrictEqual(await historyIds(ama), [second.id, first.id]);
+  assert.deepStrictEqual(await historyIds(yaw), []);
+  const seenByAdmin = (await call('GET', '/orders')).body.find((o) => o.id === first.id);
+  assert.strictEqual(seenByAdmin.clientName, 'ama');
+
+  const setStatus = (cookie, id, status) => callAs(cookie, 'PATCH', `/orders/${id}`, { status });
+  assert.strictEqual((await setStatus(ama, first.id, 'completed')).status, 403);
+  assert.strictEqual((await setStatus(yaw, first.id, 'cancelled')).status, 404);
+  assert.strictEqual((await setStatus(ama, first.id, 'cancelled')).body.status, 'cancelled');
+  await call('PATCH', `/orders/${second.id}`, { status: 'preparing' });
+  assert.strictEqual((await setStatus(ama, second.id, 'cancelled')).status, 409);
+});
+
+test('the admin login', async () => {
+  assert.strictEqual((await login('NAME@restaurant.admin', ADMIN.password)).body.user.role, 'admin');
+  assert.strictEqual((await login(ADMIN.email, 'wrong')).status, 401);
+  const placed = await callAs(adminCookie, 'POST', '/orders', order([{ dishId: jollof.id, quantity: 1 }]));
+  assert.strictEqual(placed.status, 403);
+  assert.strictEqual((await callAs(adminCookie, 'POST', '/password/request')).status, 403);
+
+  const other = (await login(ADMIN.email, ADMIN.password)).setCookie.split(';')[0];
+  assert.strictEqual((await callAs(other, 'GET', '/orders')).status, 200);
+  await callAs(other, 'POST', '/logout');
+  assert.strictEqual((await callAs(other, 'GET', '/orders')).status, 401);
+});
+
+test('registering sends a welcome email, and still works if email is down', async () => {
+  const efua = await register('efua');
+  assert.strictEqual(efua.emailSent, true);
+  assert.strictEqual(outbox.at(-1).to, 'efua@example.com');
+  assert.match(outbox.at(-1).text, /Hello efua[^]*account has been created/);
+
+  mailWorks = false;
+  const adwoa = await register('adwoa');
+  assert.strictEqual(adwoa.emailSent, false);
+  assert.strictEqual((await callAs(adwoa.cookie, 'POST', '/password/request')).status, 502);
+  mailWorks = true;
+});
+
+test('a password only changes through the emailed link, once', async () => {
+  const email = 'kwame@example.com';
+  const kwame = await register('kwame');
+  const linkToken = () => /^https:\/\/app\.test\/reset-password\?token=([0-9a-f]{64})$/m.exec(outbox.at(-1).text)[1];
+  const reset = (token, password) => callAs('', 'POST', '/password/reset', { token, password });
+
+  assert.strictEqual((await callAs(kwame.cookie, 'POST', '/password/request')).status, 204);
+  assert.strictEqual(outbox.at(-1).to, email);
+  const first = linkToken();
+  assert.strictEqual((await callAs(kwame.cookie, 'GET', '/dishes')).status, 200);
+  assert.strictEqual((await login(email, 'correct horse')).status, 200); // nothing has changed yet
+
+  // A second link, through "Forgot password?" this time. It is sent after the reply.
+  const sent = outbox.length;
+  assert.strictEqual((await callAs('', 'POST', '/password/request', { email: 'Kwame@example.com' })).status, 204);
+  for (let i = 0; i < 100 && outbox.length === sent; i++) await new Promise((r) => setTimeout(r, 20));
+  const second = linkToken();
+  assert.notStrictEqual(second, first);
+
+  assert.strictEqual((await reset('0'.repeat(64), 'brand new pass')).status, 400);
+  assert.strictEqual((await reset(second, 'short')).status, 400);
+  assert.strictEqual((await reset(second, 'brand new pass')).status, 204);
+  assert.strictEqual((await callAs(kwame.cookie, 'GET', '/dishes')).status, 401); // logged out everywhere
+  assert.strictEqual((await login(email, 'correct horse')).status, 401);
+  assert.strictEqual((await login(email, 'brand new pass')).status, 200);
+  assert.strictEqual((await reset(second, 'another pass')).status, 400); // used
+  assert.strictEqual((await reset(first, 'another pass')).status, 400); // cancelled by the change
+  assert.strictEqual((await login('regular@example.com', 'correct horse')).status, 200); // others unaffected
+});
+
+test('password requests do not reveal who has an account, and are limited', async () => {
+  const sent = outbox.length;
+  const request = () => callAs('', 'POST', '/password/request', { email: 'stranger@example.com' });
+  for (let i = 0; i < 5; i++) assert.strictEqual((await request()).status, 204);
+  assert.strictEqual((await request()).status, 429);
+  assert.strictEqual(outbox.length, sent);
+});
+
+test('expired links are refused', async () => {
+  const { user } = await register('late');
+  const { hashToken } = await import('../server/auth.js');
+  const token = 'a'.repeat(64);
+  await db.createPasswordReset(hashToken(token), user.id, new Date(Date.now() - 1000));
+  assert.strictEqual((await callAs('', 'POST', '/password/reset', { token, password: 'long enough' })).status, 400);
+});
+
+test('takeaway orders need a phone number and location; dine-in orders drop them', async () => {
+  const items = [{ dishId: jollof.id, quantity: 1 }];
+  const takeaway = { type: 'takeaway', customer: 'Ama', phone: '+233 24 123 4567', location: 'Osu, Oxford Street' };
+  const { status, body } = await call('POST', '/orders', order(items, takeaway));
+  assert.strictEqual(status, 201);
+  assert.strictEqual(body.phone, takeaway.phone);
+  assert.strictEqual(body.location, takeaway.location);
+
+  for (const bad of [{ phone: '' }, { phone: '12345' }, { phone: 'call me 0241234567' }, { location: ' ' }]) {
+    const res = await call('POST', '/orders', order(items, { ...takeaway, ...bad }));
+    assert.strictEqual(res.status, 400, JSON.stringify(bad));
+  }
+  const dineIn = await call('POST', '/orders', order(items, { ...takeaway, type: 'dine_in' }));
+  assert.deepStrictEqual([dineIn.body.phone, dineIn.body.location], ['', '']);
+});
