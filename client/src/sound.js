@@ -1,3 +1,5 @@
+import { isOn } from './notifications.js';
+
 // Notification sounds, made in the browser so there are no sound files to load.
 // Each note is [frequency in Hz, start in seconds, length in seconds].
 const SOUNDS = {
@@ -14,15 +16,9 @@ const context = new AudioContext();
 const unlock = () => (context.state === 'running' ? Promise.resolve() : context.resume());
 for (const event of ['click', 'touchend', 'keydown']) document.addEventListener(event, unlock, true);
 
-// Remembered on this device.
-export const isSoundOn = () => localStorage.getItem('sound') !== 'off';
-export function setSoundOn(on) {
-  localStorage.setItem('sound', on ? 'on' : 'off');
-}
-
-export function playSound(name) {
+function play(name) {
   // While blocked, skip the sound: otherwise it would play late, at the next tap.
-  if (!isSoundOn() || context.state !== 'running') return;
+  if (context.state !== 'running') return;
   for (const [frequency, start, length] of SOUNDS[name]) {
     const at = context.currentTime + start;
     const note = context.createOscillator();
@@ -37,5 +33,8 @@ export function playSound(name) {
   }
 }
 
-// For when someone presses a button to hear it.
-export const trySound = (name) => unlock().then(() => playSound(name));
+// For a notification: silent when sound is turned off in Settings.
+export const playSound = (name) => isOn('sound') && play(name);
+
+// For when someone presses a button to hear it, even if sound is off.
+export const trySound = (name) => unlock().then(() => play(name));

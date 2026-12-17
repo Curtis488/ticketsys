@@ -46,7 +46,7 @@ export const CLIENT_TUTORIAL = [
     page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, turn the notification sound on or off, and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, choose your notifications, and log out.',
   },
 ];
 
@@ -95,6 +95,6 @@ export const ADMIN_TUTORIAL = [
     page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, turn the notification sound on or off, and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, choose your notifications, and log out.',
   },
 ];

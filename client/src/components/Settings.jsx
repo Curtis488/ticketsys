@@ -1,12 +1,22 @@
 import { useState } from 'react';
-import { isSoundOn, setSoundOn, trySound } from '../sound.js';
+import { isOn, setOn } from '../notifications.js';
+import { trySound } from '../sound.js';
 import { setThemeChoice, useTheme } from '../theme.js';
 import PageHead from './PageHead.jsx';
 
 const THEMES = { light: 'Light', dark: 'Dark', device: 'Same as device' };
 
 // `children` are extra sections for one kind of account.
-export default function Settings({ userName, email, sound, onTutorial, onLogOut, children }) {
+export default function Settings({
+  userName,
+  email,
+  notifications,
+  numbersOn,
+  onNumbersOn,
+  onTutorial,
+  onLogOut,
+  children,
+}) {
   const { choice } = useTheme();
 
   return (
@@ -24,7 +34,7 @@ export default function Settings({ userName, email, sound, onTutorial, onLogOut,
         </div>
       </section>
 
-      <SoundSettings sound={sound} />
+      <Notifications {...notifications} numbersOn={numbersOn} onNumbersOn={onNumbersOn} />
 
       <section className="card">
         <h3>Tutorial</h3>
@@ -43,24 +53,52 @@ export default function Settings({ userName, email, sound, onTutorial, onLogOut,
   );
 }
 
-// Only the sound can be turned off; the numbers in the menu always show.
-function SoundSettings({ sound }) {
-  const [on, setOn] = useState(isSoundOn);
+function Notifications({ text, numbers, sounds, numbersOn, onNumbersOn }) {
+  const [soundOn, setSoundOn] = useState(() => isOn('sound'));
 
-  function choose(next) {
-    setSoundOn(next);
-    setOn(next);
-    if (next) trySound(sound.name);
+  function chooseSound(on) {
+    setOn('sound', on);
+    setSoundOn(on);
+    if (on) trySound(Object.keys(sounds)[0]);
   }
 
   return (
     <section className="card">
-      <h3>Notification sound</h3>
-      <p>{sound.text} The number in the menu shows either way.</p>
-      <div className="tabs" role="group" aria-label="Notification sound">
-        <button type="button" aria-pressed={on} onClick={() => choose(true)}>On</button>
-        <button type="button" aria-pressed={!on} onClick={() => choose(false)}>Off</button>
-      </div>
+      <h3>Notifications</h3>
+      <p>{text}</p>
+      <ul className="setting-rows">
+        <li>
+          <div>
+            <div className="dish-name">Number in the menu</div>
+            <div className="muted">{numbers}</div>
+          </div>
+          <OnOff label="Number in the menu" on={numbersOn} onChange={onNumbersOn} />
+        </li>
+        <li>
+          <div>
+            <div className="dish-name">Sound</div>
+            <div className="muted">Tap the page once after opening it, or the browser may keep it silent.</div>
+          </div>
+          <OnOff label="Sound" on={soundOn} onChange={chooseSound} />
+        </li>
+        {Object.entries(sounds).map(([name, label]) => (
+          <li key={name}>
+            <div>{label} sound</div>
+            <button type="button" aria-label={`Play the ${label.toLowerCase()} sound`} onClick={() => trySound(name)}>
+              Play
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
+  );
+}
+
+function OnOff({ label, on, onChange }) {
+  return (
+    <div className="tabs" role="group" aria-label={label}>
+      <button type="button" aria-pressed={on} onClick={() => onChange(true)}>On</button>
+      <button type="button" aria-pressed={!on} onClick={() => onChange(false)}>Off</button>
+    </div>
   );
 }

@@ -27,7 +27,11 @@ export default function AdminApp({ user, onLoggedOut }) {
       email={user.email}
       account="admin"
       tutorial={ADMIN_TUTORIAL}
-      sound={{ name: 'newOrder', text: 'Play a sound when a client makes an order.' }}
+      notifications={{
+        text: 'Know when a client makes an order.',
+        numbers: 'How many new orders are waiting.',
+        sounds: { newOrder: 'New order' },
+      }}
       onLoggedOut={onLoggedOut}
     >
       {page === 'orders' && <OrderBoard {...board} />}

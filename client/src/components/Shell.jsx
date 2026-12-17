@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { isOn, setOn } from '../notifications.js';
 import Settings from './Settings.jsx';
 import Tutorial from './Tutorial.jsx';
 
 // Header, navigation, settings and tutorial, shared by the admin and client interfaces.
 // `badges` holds the number of new things on a page; 0 shows nothing.
-// `sound` is the notification sound to try in Settings, and what it's for.
+// `notifications` describes this person's notifications for the Settings page.
 // `settings` holds extra sections for the Settings page.
 // `account` identifies who is logged in, so the tutorial opens by itself once for each person.
 export default function Shell({
@@ -19,12 +20,13 @@ export default function Shell({
   email,
   account,
   tutorial,
-  sound,
+  notifications,
   settings,
   onLoggedOut,
   children,
 }) {
   const [error, setError] = useState('');
+  const [numbersOn, setNumbersOn] = useState(() => isOn('numbers'));
   const seenKey = `tutorial-seen-${account}`;
   // The page to go back to when the tutorial ends; null when it isn't showing.
   const [returnPage, setReturnPage] = useState(() => (localStorage.getItem(seenKey) ? null : page));
@@ -34,6 +36,11 @@ export default function Shell({
     onPage(returnPage);
     setReturnPage(null);
     window.scrollTo(0, 0);
+  }
+
+  function chooseNumbers(on) {
+    setOn('numbers', on);
+    setNumbersOn(on);
   }
 
   async function logOut() {
@@ -58,7 +65,7 @@ export default function Shell({
               onClick={() => onPage(key)}
             >
               {label}
-              {badges[key] > 0 && <span className="badge">{badges[key]}<span className="sr-only"> new</span></span>}
+              {numbersOn && badges[key] > 0 && <span className="badge">{badges[key]}<span className="sr-only"> new</span></span>}
             </button>
           ))}
         </nav>
@@ -81,7 +88,9 @@ export default function Shell({
           <Settings
             userName={userName}
             email={email}
-            sound={sound}
+            notifications={notifications}
+            numbersOn={numbersOn}
+            onNumbersOn={chooseNumbers}
             onTutorial={() => setReturnPage(page)}
             onLogOut={logOut}
           >
