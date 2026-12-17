@@ -253,7 +253,7 @@ label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .receipt-dialog { width: min(440px, 100% - 24px); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 6px; background: #fff; color: #111; }
 .receipt-dialog::backdrop { background: #000a; }
 .receipt { display: grid; gap: 14px; padding: 24px; }
-.stamp { justify-self: center; width: 120px; color: #1d3f72; opacity: 0.5; transform: rotate(-18deg); }
+.stamp { justify-self: end; width: 80px; margin-top: -6px; color: #1d3f72; opacity: 0.6; transform: rotate(-18deg); }
 .receipt-head, .receipt-thanks, .receipt-cancelled { text-align: center; }
 .receipt h2 { margin: 0; font-size: 22px; }
 .receipt .details { padding-block: 12px; border-block: 1px solid #999; }
