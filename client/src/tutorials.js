@@ -34,7 +34,7 @@ export const CLIENT_TUTORIAL = [
     page: 'history',
     target: 'nav [aria-current]',
     title: 'Follow your order',
-    text: 'My orders shows everything you\'ve ordered. A number here, and a sound, tell you when an order is ready or completed. The status updates by itself: New, Preparing, Ready, then Completed. View receipt shows the bill, which you can print. You can cancel an order while it is still New.',
+    text: 'My orders shows everything you\'ve ordered. A number here tells you when an order is ready or completed, and a sound plays when it is ready. The status updates by itself: New, Preparing, Ready, then Completed. View receipt shows the bill, which you can print. You can cancel an order while it is still New.',
   },
   {
     page: 'settings',

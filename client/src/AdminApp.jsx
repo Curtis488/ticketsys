@@ -28,9 +28,9 @@ export default function AdminApp({ user, onLoggedOut }) {
       account="admin"
       tutorial={ADMIN_TUTORIAL}
       notifications={{
-        text: 'Know when a client makes an order.',
+        text: 'Know when a client makes an order and when one is completed.',
         numbers: 'How many new orders are waiting.',
-        sounds: { newOrder: 'New order' },
+        sounds: { newOrder: 'New order', completed: 'Order completed' },
       }}
       onLoggedOut={onLoggedOut}
     >

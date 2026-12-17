@@ -6,7 +6,7 @@ import { playSound } from './sound.js';
 const REFRESH_MS = 5000;
 
 // For a client: how many of their orders became ready or completed since they last looked at My orders,
-// with a sound as it happens. `viewing` is whether My orders is open.
+// with a sound when one is ready. `viewing` is whether My orders is open.
 export function useOrderUpdates(userId, viewing) {
   const [orders, setOrders] = useState(null);
   const [count, setCount] = useState(0);
@@ -23,9 +23,7 @@ export function useOrderUpdates(userId, viewing) {
       }
       if (cancelled) return;
       const { changed, next } = compareStages(list, heard.current ?? {});
-      if (heard.current && changed.length) {
-        playSound(changed.some((o) => o.status === 'ready') ? 'ready' : 'completed');
-      }
+      if (heard.current && changed.some((o) => o.status === 'ready')) playSound('ready');
       heard.current = next;
       setOrders(list);
     }

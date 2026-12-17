@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { playSound } from '../sound.js';
 import { formatDateTime, orderNumber } from '../util.js';
 import PageHead from './PageHead.jsx';
 import Ticket, { confirmMove } from './Ticket.jsx';
@@ -55,6 +56,7 @@ export default function OrderHistory({ title, isAdmin }) {
     setError('');
     try {
       const updated = await api.setOrderStatus(order.id, status);
+      if (status === 'completed') playSound('completed'); // only the admin can complete orders
       setOrders((shown) => shown.map((o) => (o.id === updated.id ? updated : o)));
     } catch (err) {
       setError(`Could not update order #${orderNumber(order.id)}: ${err.message}`);

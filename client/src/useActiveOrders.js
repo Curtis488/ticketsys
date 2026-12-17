@@ -41,6 +41,7 @@ export function useActiveOrders() {
   async function setStatus(order, status) {
     try {
       await api.setOrderStatus(order.id, status);
+      if (status === 'completed') playSound('completed');
       await load();
     } catch (err) {
       setError(`Could not update order #${orderNumber(order.id)}: ${err.message}`);

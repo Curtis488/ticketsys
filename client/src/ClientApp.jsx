@@ -41,9 +41,9 @@ export default function ClientApp({ user, notice, onLoggedOut }) {
       account={user.id}
       tutorial={CLIENT_TUTORIAL}
       notifications={{
-        text: 'Know when your order is ready and when it is completed.',
-        numbers: 'How many of your orders have news since you last looked.',
-        sounds: { ready: 'Order ready', completed: 'Order completed' },
+        text: 'Know when your order is ready.',
+        numbers: 'How many of your orders became ready or completed since you last looked.',
+        sounds: { ready: 'Order ready' },
       }}
       onLoggedOut={onLoggedOut}
       settings={<ChangePassword email={user.email} />}
