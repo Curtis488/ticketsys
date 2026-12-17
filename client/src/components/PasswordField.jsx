@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Button } from './ui/button.jsx';
 
 // `isNew` is for choosing a password, rather than entering an existing one.
 export default function PasswordField({ label = 'Password', isNew, value, onChange }) {
@@ -6,10 +8,11 @@ export default function PasswordField({ label = 'Password', isNew, value, onChan
   const action = visible ? 'Hide password' : 'Show password';
 
   return (
-    <div className="password">
+    <div className="grid gap-1">
       <label htmlFor="password">{label}</label>
-      <div className="password-field">
+      <div className="relative">
         <input
+          className="w-full pr-12"
           id="password"
           name="password"
           type={visible ? 'text' : 'password'}
@@ -22,31 +25,18 @@ export default function PasswordField({ label = 'Password', isNew, value, onChan
           value={value}
           onChange={onChange}
         />
-        <button type="button" aria-label={action} title={action} onClick={() => setVisible(!visible)}>
-          <EyeIcon crossed={visible} />
-        </button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute inset-y-0 right-0 my-auto"
+          aria-label={action}
+          title={action}
+          onClick={() => setVisible(!visible)}
+        >
+          {visible ? <EyeOff /> : <Eye />}
+        </Button>
       </div>
       {isNew && <span className="muted">At least 8 characters</span>}
     </div>
-  );
-}
-
-function EyeIcon({ crossed }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2 12c2.5-4.5 6-6.8 10-6.8s7.5 2.3 10 6.8c-2.5 4.5-6 6.8-10 6.8S4.5 16.5 2 12z" />
-      <circle cx="12" cy="12" r="3.2" />
-      {crossed && <path d="M4 20 20 4" />}
-    </svg>
   );
 }

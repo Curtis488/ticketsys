@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { longLabel, shortLabel } from '../report.js';
 import { formatAmount, formatPrice } from '../util.js';
 
@@ -40,7 +41,15 @@ export default function SalesChart({ period, buckets }) {
               onPointerEnter={() => setActive(i)}
               onPointerDown={() => setActive(i)}
             >
-              {b.revenue > 0 && <div className="chart-bar" style={{ height: `${(b.revenue / top) * 100}%` }} />}
+              {b.revenue > 0 && (
+                <motion.div
+                  className="chart-bar"
+                  style={{ height: `${(b.revenue / top) * 100}%` }}
+                  initial={{ scaleY: 0 }}
+                  animate={{ scaleY: 1 }}
+                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                />
+              )}
               {i % LABEL_EVERY[period] === 0 && <span className="chart-label">{shortLabel(period, b.start)}</span>}
             </div>
           ))}

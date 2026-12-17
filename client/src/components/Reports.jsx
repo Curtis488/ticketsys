@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Banknote, Calculator, ChevronLeft, ChevronRight, CircleCheck, CircleX, Lightbulb } from 'lucide-react';
+import { motion } from 'motion/react';
 import { api } from '../api.js';
 import { analyse, periodLabel } from '../report.js';
 import { formatAmount, formatPrice } from '../util.js';
 import PageHead from './PageHead.jsx';
 import SalesChart from './SalesChart.jsx';
+import { Badge } from './ui/badge.jsx';
+import { Button } from './ui/button.jsx';
+import { Segmented } from './ui/segmented.jsx';
 
 const REFRESH_MS = 30000;
 const PERIODS = { day: 'Day', week: 'Week', month: 'Month', year: 'Year' };
@@ -41,25 +46,33 @@ export default function Reports() {
     <div className="reports">
       <PageHead title="Reports" text="Completed orders, sales and popular food. Orders count on the day they are completed." />
       <div className="report-controls">
-        <div className="tabs" role="group" aria-label="Period">
-          {Object.entries(PERIODS).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={view.period === key} onClick={() => setView({ period: key })}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Period"
+          className="max-md:w-full"
+          options={PERIODS}
+          value={view.period}
+          onChange={(period) => setView({ period })}
+        />
         {report && (
           <div className="report-dates">
-            <button type="button" aria-label={`Previous ${report.period}`} onClick={() => move(report.previousDate)}>‹</button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={`Previous ${report.period}`}
+              onClick={() => move(report.previousDate)}
+            >
+              <ChevronLeft />
+            </Button>
             <strong aria-live="polite">{periodLabel(report)}</strong>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               aria-label={`Next ${report.period}`}
               disabled={!report.nextDate}
               onClick={() => move(report.nextDate)}
             >
-              ›
-            </button>
+              <ChevronRight />
+            </Button>
           </div>
         )}
       </div>
@@ -77,10 +90,10 @@ function Report({ report }) {
   return (
     <>
       <dl className="report-tiles">
-        <div className="card"><dt>Completed orders</dt><dd>{orders}</dd></div>
-        <div className="card"><dt>Money made</dt><dd>{formatPrice(revenue)}</dd></div>
-        <div className="card"><dt>Average order</dt><dd>{orders ? formatPrice(revenue / orders) : '–'}</dd></div>
-        <div className="card"><dt>Cancelled orders</dt><dd>{cancelled}</dd></div>
+        <Tile icon={CircleCheck} look="ready" label="Completed orders" value={orders} />
+        <Tile icon={Banknote} look="new" label="Money made" value={formatPrice(revenue)} />
+        <Tile icon={Calculator} look="preparing" label="Average order" value={orders ? formatPrice(revenue / orders) : '–'} />
+        <Tile icon={CircleX} look="cancelled" label="Cancelled orders" value={cancelled} />
       </dl>
       {orders === 0 ? (
         <p className="card muted">No completed orders in this {period}.</p>
@@ -92,7 +105,11 @@ function Report({ report }) {
           </section>
           <section className="card">
             <h3>Analysis</h3>
-            <ul className="analysis">{analyse(report).map((line) => <li key={line}>{line}</li>)}</ul>
+            <ul className="analysis">
+              {analyse(report).map((line) => (
+                <li key={line}><Lightbulb className="mt-1 size-4 shrink-0 text-amber" aria-hidden="true" /><span>{line}</span></li>
+              ))}
+            </ul>
           </section>
           <div className="report-foods">
             <DishBars title="Most bought" dishes={most} max={most[0].quantity} />
@@ -115,6 +132,20 @@ function Report({ report }) {
   );
 }
 
+function Tile({ icon: Icon, look, label, value }) {
+  return (
+    <div className="card">
+      <dt>
+        <Badge variant={look} aria-hidden="true" className="mb-2.5 flex size-10 justify-center rounded-xl p-0 [&_svg]:size-5">
+          <Icon />
+        </Badge>
+        {label}
+      </dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
 // Both lists share one scale, so their bars can be compared.
 function DishBars({ title, dishes, max }) {
   return (
@@ -124,7 +155,13 @@ function DishBars({ title, dishes, max }) {
         {dishes.map((d) => (
           <li key={d.id}>
             <div className="cart-line"><span>{d.name}</span><span>{d.quantity} sold</span></div>
-            <div className="dish-bar" style={{ width: `${(d.quantity / max) * 100}%` }} />
+            <motion.div
+              className="dish-bar"
+              style={{ width: `${(d.quantity / max) * 100}%` }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: 0.5, ease: 'easeOut' }}
+            />
           </li>
         ))}
       </ul>

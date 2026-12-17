@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Printer, ReceiptText } from 'lucide-react';
 import { RESTAURANT, TYPE_LABELS, formatAmount, formatDateTime, formatPrice, orderDetails, orderNumber } from '../util.js';
+import { Button } from './ui/button.jsx';
 
 // A button that opens the receipt of an order, ready to print.
-export default function ReceiptButton({ order, className }) {
+export default function ReceiptButton({ order }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>View receipt</button>
+      <Button variant="outline" onClick={() => setOpen(true)}><ReceiptText aria-hidden="true" />View receipt</Button>
       {open && <ReceiptDialog order={order} onClose={() => setOpen(false)} />}
     </>
   );
@@ -41,8 +43,8 @@ function ReceiptDialog({ order, onClose }) {
     >
       <Receipt order={order} />
       <div className="receipt-buttons">
-        <button type="button" onClick={onClose}>Close</button>
-        <button type="button" className="primary" autoFocus onClick={() => window.print()}>Print receipt</button>
+        <Button variant="outline" onClick={onClose}>Close</Button>
+        <Button autoFocus onClick={() => window.print()}><Printer aria-hidden="true" />Print receipt</Button>
       </div>
     </dialog>,
     document.body

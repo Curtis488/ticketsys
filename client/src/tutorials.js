@@ -16,7 +16,7 @@ export const CLIENT_TUTORIAL = [
     page: 'ticket',
     target: '.cart-items, .cart > .muted',
     title: 'Check your ticket',
-    text: 'Everything you chose is listed on the Ticket page. Open it with the View ticket button under the dishes, or from the menu at the top. You can still change quantities or remove a dish here.',
+    text: 'Everything you chose is listed on the Ticket page. Open it with the View ticket button under the dishes, or from the menu at the top (at the bottom on phones). You can still change quantities or remove a dish here.',
   },
   {
     page: 'ticket',
@@ -89,7 +89,7 @@ export const ADMIN_TUTORIAL = [
     page: 'menu',
     target: '.menu-rows li',
     title: 'Change a dish',
-    text: 'Change the price in its box, or select Edit to change everything else. Untick Available when a dish runs out, and tick it again when it\'s back.',
+    text: 'Change the price in its box, or select Edit to change everything else. Switch Available off when a dish runs out, and on again when it\'s back.',
   },
   {
     page: 'settings',

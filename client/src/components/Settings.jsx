@@ -1,8 +1,12 @@
 import { useState } from 'react';
+import { Bell, GraduationCap, LogOut, Palette, Volume2 } from 'lucide-react';
 import { isOn, setOn } from '../notifications.js';
 import { trySound } from '../sound.js';
 import { setThemeChoice, useTheme } from '../theme.js';
 import PageHead from './PageHead.jsx';
+import { Button } from './ui/button.jsx';
+import { Segmented } from './ui/segmented.jsx';
+import { Switch } from './ui/switch.jsx';
 
 const THEMES = { light: 'Light', dark: 'Dark', device: 'Same as device' };
 
@@ -20,36 +24,41 @@ export default function Settings({
   const { choice } = useTheme();
 
   return (
-    <div className="settings">
+    <div className="settings mx-auto grid max-w-[680px] gap-4">
       <PageHead title="Settings" text="Manage how the app looks and your account." />
 
-      <section className="card">
-        <h3>Theme</h3>
-        <div className="tabs" role="group" aria-label="Theme">
-          {Object.entries(THEMES).map(([key, label]) => (
-            <button key={key} type="button" aria-pressed={choice === key} onClick={() => setThemeChoice(key)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </section>
+      <SettingsCard icon={Palette} title="Theme">
+        <Segmented label="Theme" options={THEMES} value={choice} onChange={setThemeChoice} />
+      </SettingsCard>
 
       <Notifications {...notifications} numbersOn={numbersOn} onNumbersOn={onNumbersOn} />
 
-      <section className="card">
-        <h3>Tutorial</h3>
+      <SettingsCard icon={GraduationCap} title="Tutorial">
         <p>See the guided tour of the app again.</p>
-        <button type="button" data-tour="tutorial" onClick={onTutorial}>Start tutorial</button>
-      </section>
+        <Button variant="outline" data-tour="tutorial" onClick={onTutorial}>Start tutorial</Button>
+      </SettingsCard>
 
       {children}
 
-      <section className="card">
-        <h3>Log out</h3>
+      <SettingsCard icon={LogOut} title="Log out">
         <p>You&apos;re logged in as {userName === email ? email : `${userName} (${email})`}.</p>
-        <button type="button" className="danger" onClick={onLogOut}>Log out</button>
-      </section>
+        <Button variant="destructive" onClick={onLogOut}>Log out</Button>
+      </SettingsCard>
     </div>
+  );
+}
+
+export function SettingsCard({ icon: Icon, title, children, ...props }) {
+  return (
+    <section className="card grid justify-items-start gap-3 wrap-anywhere" {...props}>
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-primary-soft text-primary-text">
+          <Icon className="size-5" />
+        </span>
+        <h3>{title}</h3>
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -62,43 +71,39 @@ function Notifications({ text, numbers, sounds, numbersOn, onNumbersOn }) {
     if (on) trySound(Object.keys(sounds)[0]);
   }
 
+  const row = 'flex items-center justify-between gap-4 border-t py-3 last:pb-0';
   return (
-    <section className="card">
-      <h3>Notifications</h3>
+    <SettingsCard icon={Bell} title="Notifications">
       <p>{text}</p>
-      <ul className="setting-rows">
-        <li>
-          <div>
-            <div className="dish-name">Number in the menu</div>
-            <div className="muted">{numbers}</div>
-          </div>
-          <OnOff label="Number in the menu" on={numbersOn} onChange={onNumbersOn} />
+      <ul className="w-full">
+        <li className={row}>
+          <label className="w-full flex-row items-center justify-between gap-4">
+            <span>
+              Number in the menu
+              <span className="muted block">{numbers}</span>
+            </span>
+            <Switch aria-label="Number in the menu" checked={numbersOn} onCheckedChange={onNumbersOn} />
+          </label>
         </li>
-        <li>
-          <div>
-            <div className="dish-name">Sound</div>
-            <div className="muted">Tap the page once after opening it, or the browser may keep it silent.</div>
-          </div>
-          <OnOff label="Sound" on={soundOn} onChange={chooseSound} />
+        <li className={row}>
+          <label className="w-full flex-row items-center justify-between gap-4">
+            <span>
+              Sound
+              <span className="muted block">Tap the page once after opening it, or the browser may keep it silent.</span>
+            </span>
+            <Switch aria-label="Sound" checked={soundOn} onCheckedChange={chooseSound} />
+          </label>
         </li>
         {Object.entries(sounds).map(([name, label]) => (
-          <li key={name}>
-            <div>{label} sound</div>
-            <button type="button" aria-label={`Play the ${label.toLowerCase()} sound`} onClick={() => trySound(name)}>
+          <li key={name} className={row}>
+            <span>{label} sound</span>
+            <Button variant="outline" size="sm" aria-label={`Play the ${label.toLowerCase()} sound`} onClick={() => trySound(name)}>
+              <Volume2 />
               Play
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function OnOff({ label, on, onChange }) {
-  return (
-    <div className="tabs" role="group" aria-label={label}>
-      <button type="button" aria-pressed={on} onClick={() => onChange(true)}>On</button>
-      <button type="button" aria-pressed={!on} onClick={() => onChange(false)}>Off</button>
-    </div>
+    </SettingsCard>
   );
 }

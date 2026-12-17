@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from './ui/button.jsx';
 
 const GAP = 6; // space between the highlighted part and its frame
 const TOP_SPACE = 90; // where the highlighted part is scrolled to, leaving room for the text below it
@@ -30,7 +31,8 @@ export default function Tutorial({ steps, onPage, onClose }) {
     let scrolledTo = null;
     function follow() {
       const target = document.querySelector(step.target);
-      if (target && target !== scrolledTo) {
+      // The menu is always on screen, so there's no need to scroll to it.
+      if (target && target !== scrolledTo && !target.closest('header')) {
         scrolledTo = target;
         target.scrollIntoView({ block: 'nearest' });
         window.scrollBy(0, target.getBoundingClientRect().top - TOP_SPACE);
@@ -69,11 +71,11 @@ export default function Tutorial({ steps, onPage, onClose }) {
           <p id="tour-text">{step.text}</p>
         </div>
         <div className="tour-buttons">
-          {!isLast && <button type="button" className="link" onClick={onClose}>Skip</button>}
-          <button type="button" disabled={index === 0} onClick={() => setIndex(index - 1)}>Back</button>
-          <button type="button" className="primary" autoFocus onClick={() => (isLast ? onClose() : setIndex(index + 1))}>
+          {!isLast && <Button variant="ghost" className="mr-auto" onClick={onClose}>Skip</Button>}
+          <Button variant="outline" disabled={index === 0} onClick={() => setIndex(index - 1)}>Back</Button>
+          <Button className="min-w-21" autoFocus onClick={() => (isLast ? onClose() : setIndex(index + 1))}>
             {isLast ? 'Done' : 'Next'}
-          </button>
+          </Button>
         </div>
       </div>
     </dialog>

@@ -17,7 +17,7 @@ export default function AdminApp({ user, onLoggedOut }) {
 
   return (
     <Shell
-      className="admin"
+      isAdmin
       title="Restaurant Admin"
       pages={PAGES}
       badges={{ orders: newCount }}

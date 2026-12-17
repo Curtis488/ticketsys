@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { CATEGORY_LABELS, toPesewas } from '../util.js';
+import CategoryIcon from './CategoryIcon.jsx';
 import PageHead from './PageHead.jsx';
+import { Button } from './ui/button.jsx';
+import { Switch } from './ui/switch.jsx';
 
 const EMPTY_DISH = { name: '', description: '', category: 'soups', price: '' };
 
@@ -35,7 +38,7 @@ export default function MenuEditor({ dishes, reloadDishes }) {
         const rows = dishes.filter((d) => d.category === category);
         return rows.length > 0 && (
           <section key={category}>
-            <h3 className="section-title">{label}</h3>
+            <h3 className="section-title"><CategoryIcon category={category} className="size-9 [&_svg]:size-5" />{label}</h3>
             <ul className="card menu-rows">
               {rows.map((d) => d.id === editingId ? (
                 <li key={d.id} className="editing">
@@ -66,15 +69,14 @@ export default function MenuEditor({ dishes, reloadDishes }) {
                   </div>
                   <PriceInput dish={d} onSave={(price) => save(() => api.updateDish(d.id, { price }))} />
                   <label className="check">
-                    <input
-                      type="checkbox"
+                    <Switch
                       checked={d.available}
                       aria-label={`${d.name} available`}
-                      onChange={(e) => save(() => api.updateDish(d.id, { available: e.target.checked }))}
+                      onCheckedChange={(available) => save(() => api.updateDish(d.id, { available }))}
                     />
                     Available
                   </label>
-                  <button type="button" aria-label={`Edit ${d.name}`} onClick={() => setEditingId(d.id)}>Edit</button>
+                  <Button variant="outline" size="sm" aria-label={`Edit ${d.name}`} onClick={() => setEditingId(d.id)}>Edit</Button>
                 </li>
               ))}
             </ul>
@@ -147,8 +149,8 @@ function DishForm({ initial, submitLabel, onSave, onCancel }) {
         Price (GH₵) <input {...field('price')} type="number" min="0" max="10000" step="0.01" required />
       </label>
       <div className="actions">
-        <button type="submit" className="primary" disabled={saving}>{submitLabel}</button>
-        {onCancel && <button type="button" onClick={onCancel}>Cancel</button>}
+        <Button type="submit" disabled={saving}>{submitLabel}</Button>
+        {onCancel && <Button variant="outline" onClick={onCancel}>Cancel</Button>}
       </div>
     </form>
   );

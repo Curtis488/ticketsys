@@ -1,3 +1,6 @@
+import { Minus, Plus, Trash2 } from 'lucide-react';
+import { Button } from './ui/button.jsx';
+
 const MAX_QUANTITY = 99;
 
 // `onChange` gets a number from 0 to 99, or '' while the box is empty. 0 means take the dish off.
@@ -10,13 +13,14 @@ export default function QuantityStepper({ name, quantity, onChange }) {
 
   return (
     <div className="stepper">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="icon"
         aria-label={quantity > 1 ? `One less ${name}` : `Remove ${name}`}
         onClick={() => onChange(Math.max(Number(quantity) - 1, 0))}
       >
-        −
-      </button>
+        {quantity > 1 ? <Minus /> : <Trash2 />}
+      </Button>
       <input
         aria-label={`Quantity of ${name}`}
         inputMode="numeric"
@@ -26,14 +30,15 @@ export default function QuantityStepper({ name, quantity, onChange }) {
         onFocus={(e) => e.target.select()}
         onChange={(e) => type(e.target.value)}
       />
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="icon"
         aria-label={`One more ${name}`}
         disabled={quantity >= MAX_QUANTITY}
         onClick={() => onChange(Number(quantity) + 1)}
       >
-        +
-      </button>
+        <Plus />
+      </Button>
     </div>
   );
 }

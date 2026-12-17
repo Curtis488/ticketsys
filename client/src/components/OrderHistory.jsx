@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { playSound } from '../sound.js';
 import { formatDateTime, orderNumber } from '../util.js';
 import PageHead from './PageHead.jsx';
+import { Button } from './ui/button.jsx';
 import Ticket, { confirmMove } from './Ticket.jsx';
 
 const REFRESH_MS = 5000;
@@ -70,7 +71,9 @@ export default function OrderHistory({ title, isAdmin }) {
         text={isAdmin ? 'Every order, newest first.' : 'Your orders, newest first. The status updates by itself.'}
       />
       {error && <p className="error" role="alert">{error}</p>}
-      {orders?.length === 0 && <p className="muted">No orders yet.</p>}
+      {orders?.length === 0 && (
+        <p className="muted rounded-xl border border-dashed border-input py-10 text-center">No orders yet.</p>
+      )}
       {orders?.length > 0 && (
         <div className="history">
           {orders.map((o) => (
@@ -79,9 +82,9 @@ export default function OrderHistory({ title, isAdmin }) {
         </div>
       )}
       {hasMore && (
-        <button type="button" className="older" disabled={loading} onClick={loadOlder}>
+        <Button variant="outline" className="mx-auto mt-5 flex" disabled={loading} onClick={loadOlder}>
           {loading ? 'Loading…' : 'Show older orders'}
-        </button>
+        </Button>
       )}
     </>
   );

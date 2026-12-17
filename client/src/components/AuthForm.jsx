@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import PasswordField from './PasswordField.jsx';
-import ThemeButton from './ThemeButton.jsx';
+import AuthLayout from './AuthLayout.jsx';
+import { Button } from './ui/button.jsx';
 
 const MODES = {
   login: { title: 'Log in', submit: 'Log in' },
@@ -54,51 +55,42 @@ export default function AuthForm({ notice, onSignedIn }) {
     setForm((f) => ({ ...f, password: '' }));
   }
   const switchButton = (next, label) => (
-    <button type="button" className="link" onClick={() => switchMode(next)}>{label}</button>
+    <Button variant="link" size="inline" onClick={() => switchMode(next)}>{label}</Button>
   );
 
   return (
-    <>
-      <header>
-        <h1>Restaurant Orders</h1>
-        <div className="account"><ThemeButton /></div>
-      </header>
-      <main>
-        <form className="card auth" onSubmit={handleSubmit}>
-          <h2>{MODES[mode].title}</h2>
-          {message && <p className="success" role="status">{message}</p>}
-          {mode === 'register' && (
-            <label>
-              Name <input name="name" value={name} onChange={set('name')} required maxLength={100} autoComplete="name" />
-            </label>
-          )}
-          <label>
-            Email
-            <input
-              name="email"
-              type="email"
-              value={email}
-              onChange={set('email')}
-              required
-              maxLength={255}
-              autoComplete="email"
-            />
-          </label>
-          {mode !== 'forgot' && (
-            <PasswordField key={mode} isNew={mode === 'register'} value={password} onChange={set('password')} />
-          )}
-          {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="primary" disabled={saving}>{MODES[mode].submit}</button>
-          {mode === 'login' ? (
-            <p className="auth-links">
-              {switchButton('register', 'Create an account')}
-              {switchButton('forgot', 'Forgot password?')}
-            </p>
-          ) : (
-            <p className="auth-links">{switchButton('login', 'Back to log in')}</p>
-          )}
-        </form>
-      </main>
-    </>
+    <AuthLayout title={MODES[mode].title} onSubmit={handleSubmit}>
+      {message && <p className="success" role="status">{message}</p>}
+      {mode === 'register' && (
+        <label>
+          Name <input name="name" value={name} onChange={set('name')} required maxLength={100} autoComplete="name" />
+        </label>
+      )}
+      <label>
+        Email
+        <input
+          name="email"
+          type="email"
+          value={email}
+          onChange={set('email')}
+          required
+          maxLength={255}
+          autoComplete="email"
+        />
+      </label>
+      {mode !== 'forgot' && (
+        <PasswordField key={mode} isNew={mode === 'register'} value={password} onChange={set('password')} />
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      <Button type="submit" size="lg" disabled={saving}>{MODES[mode].submit}</Button>
+      {mode === 'login' ? (
+        <p className="flex flex-wrap justify-between">
+          {switchButton('register', 'Create an account')}
+          {switchButton('forgot', 'Forgot password?')}
+        </p>
+      ) : (
+        <p className="flex flex-wrap justify-between">{switchButton('login', 'Back to log in')}</p>
+      )}
+    </AuthLayout>
   );
 }

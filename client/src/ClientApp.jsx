@@ -4,6 +4,7 @@ import ChangePassword from './components/ChangePassword.jsx';
 import NewOrder from './components/NewOrder.jsx';
 import OrderHistory from './components/OrderHistory.jsx';
 import OrderTicket from './components/OrderTicket.jsx';
+import { Button } from './components/ui/button.jsx';
 import { CLIENT_TUTORIAL } from './tutorials.js';
 import { useDraft } from './useDraft.js';
 import { useOrderUpdates } from './useOrderUpdates.js';
@@ -49,14 +50,17 @@ export default function ClientApp({ user, notice, onLoggedOut }) {
       settings={<ChangePassword email={user.email} />}
     >
       {notice && showNotice && (
-        <div className="notice" role="status">
+        <div
+          role="status"
+          className="mb-5 flex items-center justify-between gap-3 rounded-xl border bg-primary-soft px-4 py-2.5 wrap-anywhere"
+        >
           <span>{notice}</span>
-          <button type="button" onClick={() => setShowNotice(false)}>OK</button>
+          <Button variant="outline" size="sm" onClick={() => setShowNotice(false)}>OK</Button>
         </div>
       )}
       {(page === 'new' || page === 'ticket') && error && <p className="error" role="alert">{error}</p>}
       {page === 'new' && dishes && (
-        <NewOrder dishes={dishes} order={order} onViewTicket={() => openPage('ticket')} />
+        <NewOrder userName={user.name} dishes={dishes} order={order} onViewTicket={() => openPage('ticket')} />
       )}
       {page === 'ticket' && dishes && (
         <OrderTicket

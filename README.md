@@ -1,6 +1,6 @@
 # ticketsys
 
-Order tickets for a Ghanaian restaurant: pick dishes, set quantities, and track each ticket through the kitchen. A React frontend (built with Vite), an Express API, and a PostgreSQL database.
+Order tickets for a Ghanaian restaurant: pick dishes, set quantities, and track each ticket through the kitchen. A React frontend (built with Vite, styled with Tailwind CSS, shadcn/ui components and Motion), an Express API, and a PostgreSQL database.
 
 ## Run
 
@@ -56,7 +56,8 @@ client/
   src/
     App.jsx            picks the login page, AdminApp.jsx or ClientApp.jsx
     api.js             calls to the API
-    components/        the pages and forms
+    components/        the pages and forms; ui/ holds the shadcn/ui parts (buttons, badges, switches)
+    styles.css         colours for both themes, and layout
 test/api.test.js
 ```
 
