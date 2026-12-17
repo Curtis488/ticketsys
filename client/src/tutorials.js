@@ -34,7 +34,7 @@ export const CLIENT_TUTORIAL = [
     page: 'history',
     target: 'nav [aria-current]',
     title: 'Follow your order',
-    text: 'My orders shows everything you\'ve ordered. The status updates by itself: New, Preparing, Ready, then Completed. View receipt shows the bill, which you can print. You can cancel an order while it is still New.',
+    text: 'My orders shows everything you\'ve ordered. A number here, and a sound, tell you when an order is ready or completed. The status updates by itself: New, Preparing, Ready, then Completed. View receipt shows the bill, which you can print. You can cancel an order while it is still New.',
   },
   {
     page: 'settings',
@@ -46,7 +46,7 @@ export const CLIENT_TUTORIAL = [
     page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, turn the notification sound on or off, and log out.',
   },
 ];
 
@@ -59,7 +59,7 @@ export const ADMIN_TUTORIAL = [
     page: 'orders',
     target: '.board section:first-child h2',
     title: 'New orders arrive here',
-    text: 'Orders from clients appear under New by themselves, oldest first. The page refreshes every 5 seconds, so you can leave it open in the kitchen.',
+    text: 'Orders from clients appear under New by themselves, oldest first. The number in the menu is how many are waiting, and a sound plays for each new one. The page refreshes every 5 seconds, so you can leave it open in the kitchen.',
   },
   {
     page: 'orders',
@@ -95,6 +95,6 @@ export const ADMIN_TUTORIAL = [
     page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, turn the notification sound on or off, and log out.',
   },
 ];

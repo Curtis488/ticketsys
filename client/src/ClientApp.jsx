@@ -6,6 +6,7 @@ import OrderHistory from './components/OrderHistory.jsx';
 import OrderTicket from './components/OrderTicket.jsx';
 import { CLIENT_TUTORIAL } from './tutorials.js';
 import { useDraft } from './useDraft.js';
+import { useOrderUpdates } from './useOrderUpdates.js';
 import { useDishes } from './useDishes.js';
 
 export default function ClientApp({ user, notice, onLoggedOut }) {
@@ -14,6 +15,8 @@ export default function ClientApp({ user, notice, onLoggedOut }) {
   // Kept here so a half-finished order survives a look at another page.
   const order = useDraft();
   const { dishes, error, reload } = useDishes(page);
+
+  const updates = useOrderUpdates(user.id, page === 'history');
 
   const pages = {
     new: 'New order',
@@ -30,12 +33,14 @@ export default function ClientApp({ user, notice, onLoggedOut }) {
     <Shell
       title="Restaurant Orders"
       pages={pages}
+      badges={{ history: updates }}
       page={page}
       onPage={openPage}
       userName={user.name}
       email={user.email}
       account={user.id}
       tutorial={CLIENT_TUTORIAL}
+      sound={{ name: 'ready', text: 'Play a sound when your order is ready and when it is completed.' }}
       onLoggedOut={onLoggedOut}
       settings={<ChangePassword email={user.email} />}
     >

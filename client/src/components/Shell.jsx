@@ -4,18 +4,22 @@ import Settings from './Settings.jsx';
 import Tutorial from './Tutorial.jsx';
 
 // Header, navigation, settings and tutorial, shared by the admin and client interfaces.
+// `badges` holds the number of new things on a page; 0 shows nothing.
+// `sound` is the notification sound to try in Settings, and what it's for.
 // `settings` holds extra sections for the Settings page.
 // `account` identifies who is logged in, so the tutorial opens by itself once for each person.
 export default function Shell({
   className,
   title,
   pages,
+  badges,
   page,
   onPage,
   userName,
   email,
   account,
   tutorial,
+  sound,
   settings,
   onLoggedOut,
   children,
@@ -54,6 +58,7 @@ export default function Shell({
               onClick={() => onPage(key)}
             >
               {label}
+              {badges[key] > 0 && <span className="badge">{badges[key]}<span className="sr-only"> new</span></span>}
             </button>
           ))}
         </nav>
@@ -73,7 +78,13 @@ export default function Shell({
       <main>
         {error && <p className="error" role="alert">{error}</p>}
         {page === 'settings' ? (
-          <Settings userName={userName} email={email} onTutorial={() => setReturnPage(page)} onLogOut={logOut}>
+          <Settings
+            userName={userName}
+            email={email}
+            sound={sound}
+            onTutorial={() => setReturnPage(page)}
+            onLogOut={logOut}
+          >
             {settings}
           </Settings>
         ) : (
