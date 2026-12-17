@@ -75,7 +75,6 @@ function VerifiedStamp() {
 function Receipt({ order }) {
   return (
     <article className="receipt">
-      {order.status !== 'cancelled' && <VerifiedStamp />}
       <div className="receipt-head">
         <h2>{RESTAURANT.name}</h2>
         <p>Tel: {RESTAURANT.phone}</p>
@@ -105,6 +104,7 @@ function Receipt({ order }) {
         </tbody>
       </table>
       <p className="cart-line total"><span>Total</span><span>{formatPrice(order.total)}</span></p>
+      {order.status !== 'cancelled' && <VerifiedStamp />}
       <p className="receipt-thanks">Thank you for your order.</p>
     </article>
   );
