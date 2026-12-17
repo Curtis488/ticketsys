@@ -28,13 +28,13 @@ export const CLIENT_TUTORIAL = [
     page: 'ticket',
     target: '.cart button[type="submit"]',
     title: 'Send your order',
-    text: 'Check the total, then select Create ticket. Your order goes straight to the kitchen and you get a ticket number.',
+    text: 'Check the total, then select Create ticket. Your order goes straight to the kitchen and you get an order number and a receipt.',
   },
   {
     page: 'history',
     target: 'nav [aria-current]',
     title: 'Follow your order',
-    text: 'My orders shows everything you\'ve ordered. The status updates by itself: New, Preparing, Ready, then Completed. You can cancel an order while it is still New.',
+    text: 'My orders shows everything you\'ve ordered. The status updates by itself: New, Preparing, Ready, then Completed. View receipt shows the bill, which you can print. You can cancel an order while it is still New.',
   },
   {
     page: 'settings',
@@ -65,7 +65,7 @@ export const ADMIN_TUTORIAL = [
     page: 'orders',
     target: '.board .ticket .actions',
     title: 'Move an order along',
-    text: 'Use the buttons on each ticket: Start preparing, Mark ready, then Complete. The client sees each change. If you press the wrong one, use the Back button. Cancel asks you to confirm first.',
+    text: 'Use the buttons on each ticket: Start preparing, Mark ready, then Complete. The client sees each change. View receipt opens the bill to print. If you press the wrong one, use the Back button. Cancel asks you to confirm first.',
   },
   {
     page: 'history',

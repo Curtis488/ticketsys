@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { formatPrice } from '../util.js';
 import { orderTotal } from '../useDraft.js';
 import QuantityStepper from './QuantityStepper.jsx';
+import ReceiptButton from './Receipt.jsx';
 
 // The ticket page: check the dishes, say how the order is served, and send it.
 export default function OrderTicket({ dishes, order, reloadDishes, onViewMenu, onViewOrders }) {
@@ -36,9 +37,10 @@ export default function OrderTicket({ dishes, order, reloadDishes, onViewMenu, o
   if (created) {
     return (
       <section className="card cart" role="status">
-        <h2>Ticket #{created.id} created</h2>
+        <h2>Order #{created.id} created</h2>
         <p>Your order is with the kitchen. {created.customer} · {formatPrice(created.total)}</p>
         <button type="button" className="primary" onClick={onViewOrders}>Follow my order</button>
+        <ReceiptButton order={created} />
         <button type="button" onClick={onViewMenu}>Order something else</button>
       </section>
     );

@@ -205,10 +205,42 @@ label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .board .ticket + .ticket { margin-top: 12px; }
 .ticket > .total { padding-top: 8px; border-top: 1px solid var(--border); }
 .ticket li { font-size: 16px; padding: 2px 0; overflow-wrap: anywhere; }
-.contact { overflow-wrap: anywhere; }
-.contact a { color: var(--primary-text); }
+.ticket .cart-line { align-items: baseline; }
+.details { display: grid; gap: 3px; margin: 0; }
+.details div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.details a { color: var(--primary-text); }
 .notes { padding: 8px 10px; border-left: 3px solid var(--amber); border-radius: 4px; background: var(--amber-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Receipt: black on white in both themes, like the printed copy. */
+.receipt-dialog { width: min(440px, 100% - 24px); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 6px; background: #fff; color: #111; }
+.receipt-dialog::backdrop { background: #000a; }
+.receipt { display: grid; gap: 14px; padding: 24px; }
+.receipt-head, .receipt-thanks, .receipt-cancelled { text-align: center; }
+.receipt h2 { margin: 0; font-size: 22px; }
+.receipt .details { padding-block: 12px; border-block: 1px solid #999; }
+.receipt .details div { grid-template-columns: 110px minmax(0, 1fr); }
+.receipt .details dt { color: #444; }
+.receipt-cancelled { padding: 4px; border: 2px solid; font-weight: 700; letter-spacing: 0.1em; }
+.receipt table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.receipt th, .receipt td { padding: 5px 0 5px 10px; text-align: right; vertical-align: top; }
+.receipt :is(th, td):first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+.receipt th { border-bottom: 1px solid #999; font-size: 14px; }
+.receipt .total { padding-top: 10px; border-top: 2px solid; font-size: 18px; }
+.receipt-buttons { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--border); background: var(--card); color: var(--text); }
+
+/* Prints only the open receipt. It fits an 80mm receipt printer as well as A4. */
+@media print {
+  @page { margin: 5mm; }
+  body:has(> .receipt-dialog) { background: #fff; }
+  body:has(> .receipt-dialog) > #root, .receipt-buttons { display: none; }
+  .receipt-dialog { position: static; width: 100%; max-width: 420px; max-height: none; margin: 0 auto; overflow: visible; }
+  .receipt-dialog::backdrop { display: none; }
+  .receipt { padding: 0; }
+  .receipt tr { break-inside: avoid; }
+}
 
 /* Menu */
 .menu-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; max-width: 1040px; margin: 0 auto; }

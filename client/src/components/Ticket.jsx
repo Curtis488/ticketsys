@@ -1,4 +1,5 @@
-import { STATUS_LABELS, TYPE_LABELS, formatPrice } from '../util.js';
+import { RESTAURANT, STATUS_LABELS, TYPE_LABELS, formatPrice, orderDetails } from '../util.js';
+import ReceiptButton from './Receipt.jsx';
 
 const NEXT = {
   new: ['preparing', 'Start preparing'],
@@ -15,7 +16,9 @@ const BACK = {
 
 // Asks first when cancelling. Returns whether to go ahead.
 export const confirmMove = (order, status) =>
-  status !== 'cancelled' || confirm(`Cancel ticket #${order.id} for ${order.customer}?`);
+  status !== 'cancelled' || confirm(`Cancel order #${order.id} for ${order.customer}?`);
+
+const PhoneLink = ({ number }) => <a href={`tel:${number.replace(/[^\d+]/g, '')}`}>{number}</a>;
 
 export default function Ticket({ order, time, showStatus, isAdmin, onMove }) {
   const next = isAdmin && NEXT[order.status];
@@ -26,23 +29,27 @@ export default function Ticket({ order, time, showStatus, isAdmin, onMove }) {
   return (
     <article className={`card ticket ${order.status}`}>
       <div className="cart-line">
-        <h3>#{order.id} {order.customer}</h3>
+        <h3>Order #{order.id}</h3>
         <span className="muted">{time}</span>
       </div>
       <div className="muted">
         {showStatus && <strong className={`status ${order.status}`}>{STATUS_LABELS[order.status]}</strong>}
         {TYPE_LABELS[order.type]}
-        {isAdmin && order.clientName && ` · ordered by ${order.clientName}`}
       </div>
-      {(order.phone || order.location) && (
-        <div className="contact">
-          {order.phone && <div>Phone: <a href={`tel:${order.phone.replace(/[^\d+]/g, '')}`}>{order.phone}</a></div>}
-          {order.location && <div>Location: {order.location}</div>}
-        </div>
-      )}
+      <dl className="details">
+        {orderDetails(order).map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{label === 'Phone' ? <PhoneLink number={value} /> : value}</dd></div>
+        ))}
+        {order.type === 'delivery' && (
+          <div><dt>Restaurant</dt><dd><PhoneLink number={RESTAURANT.phone} /></dd></div>
+        )}
+      </dl>
       <ul>
         {order.items.map((i) => (
-          <li key={i.dishId}><strong>{i.quantity} ×</strong> {i.name}</li>
+          <li key={i.dishId} className="cart-line">
+            <span><strong>{i.quantity} ×</strong> {i.name}</span>
+            <span>{formatPrice(i.price * i.quantity)}</span>
+          </li>
         ))}
       </ul>
       {order.notes && <p className="notes">{order.notes}</p>}
@@ -55,6 +62,7 @@ export default function Ticket({ order, time, showStatus, isAdmin, onMove }) {
           <button type="button" className="primary" onClick={() => onMove(order, next[0])}>{next[1]}</button>
         )}
         {back && <button type="button" onClick={() => onMove(order, back[0])}>{back[1]}</button>}
+        <ReceiptButton order={order} />
         {canCancel && (
           <button type="button" className="danger" onClick={() => onMove(order, 'cancelled')}>Cancel</button>
         )}

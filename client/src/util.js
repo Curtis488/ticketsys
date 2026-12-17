@@ -1,3 +1,6 @@
+// Shown on tickets and receipts.
+export const RESTAURANT = { name: 'Restaurant Orders', phone: '0559050979' };
+
 export const CATEGORY_LABELS = {
   soups: 'Soups & swallows',
   rice: 'Rice, beans & yam',
@@ -17,13 +20,26 @@ export const STATUS_LABELS = {
 };
 
 // Prices are whole pesewas everywhere except on screen.
-export const formatPrice = (pesewas) =>
-  `GH₵ ${(pesewas / 100).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const formatAmount = (pesewas) =>
+  (pesewas / 100).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const formatPrice = (pesewas) => `GH₵ ${formatAmount(pesewas)}`;
 
 export const toPesewas = (cedis) => Math.round(Number(cedis) * 100);
 
 export const formatDateTime = (iso) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// Who an order is for and where it goes, as [label, value] pairs. For dine in, `customer` is the table.
+export function orderDetails({ type, customer, clientName, phone, location }) {
+  const isDineIn = type === 'dine_in';
+  return [
+    ['Name', isDineIn ? clientName : customer],
+    ['Table', isDineIn && customer.replace(/^table\s+/i, '')],
+    ['Phone', phone],
+    ['Location', location],
+  ].filter(([, value]) => value);
+}
 
 export function timeAgo(iso) {
   const minutes = Math.floor((Date.now() - new Date(iso)) / 60000);

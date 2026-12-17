@@ -64,6 +64,7 @@ test/api.test.js
 
 - **New order**: select dishes and set quantities
 - **Ticket**: check the order, choose dine-in, takeaway or delivery, and create the ticket
+- **Receipt**: every order has a printable receipt (**View receipt**); the restaurant's name and phone number on it are set in `client/src/util.js`
 - **Orders**: tickets move `new → preparing → ready → completed`, or are cancelled; refreshes every 5 seconds
 - **History**: every order with its date, time and status, newest first
 - **Menu**: add and edit dishes, change prices, and mark dishes as sold out
