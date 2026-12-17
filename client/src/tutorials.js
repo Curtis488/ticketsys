@@ -10,7 +10,7 @@ export const CLIENT_TUTORIAL = [
     page: 'new',
     target: '.dish-main:not(:disabled)',
     title: 'Choose your food',
-    text: 'Select a dish to add it, then use − and + on it, or type a number, to say how many. The buttons above show one kind of food at a time. Dishes marked "Sold out" can\'t be ordered today.',
+    text: 'Select a dish to add it, then use − and + on it, or type a number, to say how many. The buttons above show one kind of food at a time, and Extras has things to add to your food, like more chicken or shito. Dishes marked "Sold out" can\'t be ordered today.',
   },
   {
     page: 'ticket',

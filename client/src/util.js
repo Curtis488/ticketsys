@@ -6,6 +6,7 @@ export const CATEGORY_LABELS = {
   rice: 'Rice, beans & yam',
   grills: 'Grills',
   sides: 'Sides',
+  extras: 'Extras',
   drinks: 'Drinks',
 };
 

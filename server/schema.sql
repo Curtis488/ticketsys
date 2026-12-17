@@ -27,10 +27,15 @@ CREATE TABLE IF NOT EXISTS dishes (
   id          integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name        text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
   description text NOT NULL DEFAULT '',
-  category    text NOT NULL CHECK (category IN ('soups', 'rice', 'grills', 'sides', 'drinks')),
+  category    text NOT NULL CHECK (category IN ('soups', 'rice', 'grills', 'sides', 'extras', 'drinks')),
   price       integer NOT NULL CHECK (price >= 0),
   available   boolean NOT NULL DEFAULT true
 );
+
+-- Databases made before there were extras have an older rule here.
+ALTER TABLE dishes
+  DROP CONSTRAINT IF EXISTS dishes_category_check,
+  ADD CONSTRAINT dishes_category_check CHECK (category IN ('soups', 'rice', 'grills', 'sides', 'extras', 'drinks'));
 
 CREATE UNIQUE INDEX IF NOT EXISTS dishes_name_idx ON dishes (lower(name));
 
@@ -107,3 +112,21 @@ SELECT v.* FROM (VALUES
   ('Bottled Water', '', 'drinks', 500)
 ) AS v
 WHERE NOT EXISTS (SELECT 1 FROM dishes);
+
+-- Starter extras, added only while there are none. Two of the starter sides belong with them.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM dishes WHERE category = 'extras') THEN
+    UPDATE dishes SET category = 'extras' WHERE name IN ('Boiled Egg', 'Extra Shito') AND category = 'sides';
+    INSERT INTO dishes (name, description, category, price) VALUES
+      ('Extra Chicken', 'One piece of fried chicken', 'extras', 2000),
+      ('Extra Fish', 'One piece of fried fish', 'extras', 2000),
+      ('Extra Goat Meat', 'For soups and stews', 'extras', 2500),
+      ('Extra Beef', 'For soups and stews', 'extras', 2000),
+      ('Extra Wele', 'Cooked cow skin', 'extras', 1000),
+      ('Extra Spaghetti', '', 'extras', 500),
+      ('Extra Gari', '', 'extras', 300),
+      ('Avocado', 'Sliced', 'extras', 1000)
+    ON CONFLICT DO NOTHING;
+  END IF;
+END $$;

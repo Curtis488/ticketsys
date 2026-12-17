@@ -2,7 +2,7 @@ import express from 'express';
 import { checkPassword, createLimiter, hashPassword, hashToken, newToken } from './auth.js';
 import { passwordEmail, welcomeEmail } from './mailer.js';
 
-const CATEGORIES = ['soups', 'rice', 'grills', 'sides', 'drinks'];
+const CATEGORIES = ['soups', 'rice', 'grills', 'sides', 'extras', 'drinks'];
 const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery'];
 const STATUSES = ['new', 'preparing', 'ready', 'completed', 'cancelled'];
 const REPORT_PERIODS = ['day', 'week', 'month', 'year'];

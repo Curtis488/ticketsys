@@ -74,6 +74,8 @@ const order = (items, extra) => ({ type: 'dine_in', customer: 'Table 4', items, 
 
 test('starter menu is added once', async () => {
   assert.ok(menu.length > 20);
+  assert.strictEqual(dish('Extra Shito').category, 'extras');
+  assert.strictEqual(dish('Extra Chicken').category, 'extras');
   await db.migrate();
   assert.strictEqual((await call('GET', '/dishes')).body.length, menu.length);
 });

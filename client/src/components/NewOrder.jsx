@@ -25,6 +25,11 @@ export default function NewOrder({ dishes, order, onViewTicket }) {
       {categories.filter((c) => !category || c === category).map((c) => (
         <div key={c}>
           <h3 className="section-title">{CATEGORY_LABELS[c]}</h3>
+          {c === 'extras' && (
+            <p className="muted section-note">
+              Add more to your food. If you order several dishes, say which one it goes with in the notes on your ticket.
+            </p>
+          )}
           <div className="dishes">
             {dishes.filter((d) => d.category === c).map((d) => {
               const quantity = quantities.get(d.id);
