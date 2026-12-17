@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { formatPrice } from '../util.js';
+import { formatPrice, orderNumber } from '../util.js';
 import { orderTotal } from '../useDraft.js';
 import QuantityStepper from './QuantityStepper.jsx';
 import ReceiptButton from './Receipt.jsx';
@@ -37,7 +37,7 @@ export default function OrderTicket({ dishes, order, reloadDishes, onViewMenu, o
   if (created) {
     return (
       <section className="card cart" role="status">
-        <h2>Order #{created.id} created</h2>
+        <h2>Order #{orderNumber(created.id)} created</h2>
         <p>Your order is with the kitchen. {created.customer} · {formatPrice(created.total)}</p>
         <button type="button" className="primary" onClick={onViewOrders}>Follow my order</button>
         <ReceiptButton order={created} />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RESTAURANT, TYPE_LABELS, formatAmount, formatDateTime, formatPrice, orderDetails } from '../util.js';
+import { RESTAURANT, TYPE_LABELS, formatAmount, formatDateTime, formatPrice, orderDetails, orderNumber } from '../util.js';
 
 // A button that opens the receipt of an order, ready to print.
 export default function ReceiptButton({ order, className }) {
@@ -22,7 +22,7 @@ function ReceiptDialog({ order, onClose }) {
     if (!dialog.open) dialog.showModal();
     // Browsers suggest the page title as the file name when saving as PDF.
     const title = document.title;
-    document.title = `Receipt ${order.id}`;
+    document.title = `Receipt ${orderNumber(order.id)}`;
     return () => {
       document.title = title;
       dialog.close();
@@ -33,7 +33,7 @@ function ReceiptDialog({ order, onClose }) {
     <dialog
       ref={dialogRef}
       className="receipt-dialog"
-      aria-label={`Receipt for order ${order.id}`}
+      aria-label={`Receipt for order ${orderNumber(order.id)}`}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -82,7 +82,7 @@ function Receipt({ order }) {
       </div>
       {order.status === 'cancelled' && <p className="receipt-cancelled">CANCELLED</p>}
       <dl className="details">
-        <div><dt>Order number</dt><dd>#{order.id}</dd></div>
+        <div><dt>Order number</dt><dd>#{orderNumber(order.id)}</dd></div>
         <div><dt>Date</dt><dd>{formatDateTime(order.createdAt)}</dd></div>
         <div><dt>Order type</dt><dd>{TYPE_LABELS[order.type]}</dd></div>
         {orderDetails(order).map(([label, value]) => (

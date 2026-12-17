@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { STATUS_LABELS, timeAgo } from '../util.js';
+import { STATUS_LABELS, orderNumber, timeAgo } from '../util.js';
 import PageHead from './PageHead.jsx';
 import Ticket, { confirmMove } from './Ticket.jsx';
 
@@ -41,7 +41,7 @@ export default function OrderBoard() {
       await api.setOrderStatus(order.id, status);
       await load();
     } catch (err) {
-      setError(`Could not update ticket #${order.id}: ${err.message}`);
+      setError(`Could not update order #${orderNumber(order.id)}: ${err.message}`);
     }
   }
 

@@ -19,6 +19,9 @@ export const STATUS_LABELS = {
   cancelled: 'Cancelled',
 };
 
+// Order numbers have at least 4 digits on screen: 67 is shown as 0067.
+export const orderNumber = (id) => String(id).padStart(4, '0');
+
 // Prices are whole pesewas everywhere except on screen.
 export const formatAmount = (pesewas) =>
   (pesewas / 100).toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

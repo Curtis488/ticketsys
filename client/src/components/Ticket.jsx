@@ -1,4 +1,4 @@
-import { RESTAURANT, STATUS_LABELS, TYPE_LABELS, formatPrice, orderDetails } from '../util.js';
+import { RESTAURANT, STATUS_LABELS, TYPE_LABELS, formatPrice, orderDetails, orderNumber } from '../util.js';
 import ReceiptButton from './Receipt.jsx';
 
 const NEXT = {
@@ -16,7 +16,7 @@ const BACK = {
 
 // Asks first when cancelling. Returns whether to go ahead.
 export const confirmMove = (order, status) =>
-  status !== 'cancelled' || confirm(`Cancel order #${order.id} for ${order.customer}?`);
+  status !== 'cancelled' || confirm(`Cancel order #${orderNumber(order.id)} for ${order.customer}?`);
 
 const PhoneLink = ({ number }) => <a href={`tel:${number.replace(/[^\d+]/g, '')}`}>{number}</a>;
 
@@ -29,7 +29,7 @@ export default function Ticket({ order, time, showStatus, isAdmin, onMove }) {
   return (
     <article className={`card ticket ${order.status}`}>
       <div className="cart-line">
-        <h3>Order #{order.id}</h3>
+        <h3>Order #{orderNumber(order.id)}</h3>
         <span className="muted">{time}</span>
       </div>
       <div className="muted">
