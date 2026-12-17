@@ -67,6 +67,7 @@ test/api.test.js
 - **Receipt**: every order has a printable receipt (**View receipt**); the restaurant's name and phone number on it are set in `client/src/util.js`
 - **Orders**: tickets move `new → preparing → ready → completed`, or are cancelled; refreshes every 5 seconds
 - **History**: every order with its date, time and status, newest first
+- **Reports** (admin): completed orders, sales, the most and least bought food, and a short analysis for a day, week, month or year (Ghana time)
 - **Menu**: add and edit dishes, change prices, and mark dishes as sold out
 
 The light or dark theme follows the device until someone picks one in **Settings**.

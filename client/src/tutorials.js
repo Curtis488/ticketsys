@@ -74,6 +74,12 @@ export const ADMIN_TUTORIAL = [
     text: 'Order history lists every order, newest first, with who ordered it, the date, the total and the status. Reopen brings back one that was completed or cancelled by mistake.',
   },
   {
+    page: 'reports',
+    target: '.report-controls',
+    title: 'See how business is going',
+    text: 'Reports shows completed orders, money made, and the most and least bought food. Choose day, week, month or year, and use the arrows to look back at earlier ones.',
+  },
+  {
     page: 'menu',
     target: '.menu-editor > .card',
     title: 'Add a dish',

@@ -3,10 +3,11 @@ import Shell from './components/Shell.jsx';
 import OrderBoard from './components/OrderBoard.jsx';
 import OrderHistory from './components/OrderHistory.jsx';
 import MenuEditor from './components/MenuEditor.jsx';
+import Reports from './components/Reports.jsx';
 import { ADMIN_TUTORIAL } from './tutorials.js';
 import { useDishes } from './useDishes.js';
 
-const PAGES = { orders: 'Orders', history: 'Order history', menu: 'Edit menu' };
+const PAGES = { orders: 'Orders', history: 'Order history', reports: 'Reports', menu: 'Edit menu' };
 
 export default function AdminApp({ user, onLoggedOut }) {
   const [page, setPage] = useState('orders');
@@ -27,6 +28,7 @@ export default function AdminApp({ user, onLoggedOut }) {
     >
       {page === 'orders' && <OrderBoard />}
       {page === 'history' && <OrderHistory title={PAGES.history} isAdmin />}
+      {page === 'reports' && <Reports />}
       {page === 'menu' && error && <p className="error" role="alert">{error}</p>}
       {page === 'menu' && dishes && <MenuEditor dishes={dishes} reloadDishes={reload} />}
     </Shell>

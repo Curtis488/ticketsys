@@ -5,6 +5,7 @@ import { passwordEmail, welcomeEmail } from './mailer.js';
 const CATEGORIES = ['soups', 'rice', 'grills', 'sides', 'drinks'];
 const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery'];
 const STATUSES = ['new', 'preparing', 'ready', 'completed', 'cancelled'];
+const REPORT_PERIODS = ['day', 'week', 'month', 'year'];
 const MAX_ID = 2147483647; // Postgres integer
 const MAX_PRICE = 1_000_000; // pesewas, i.e. GH₵ 10,000
 
@@ -17,6 +18,13 @@ const SESSION_MS = 7 * 24 * HOUR_MS;
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isIntBetween = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+
+// A real date from 2000 to 2099, written as 2026-12-17.
+function isDate(v) {
+  if (typeof v !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(v)) return false;
+  const date = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v);
+}
 
 const PRICE_ERROR = 'price must be between GH₵ 0 and GH₵ 10,000';
 
@@ -306,6 +314,15 @@ function apiRouter({ db, admin, mailer, appUrl }) {
     const before = req.query.before === undefined ? MAX_ID : Number(req.query.before);
     if (!isIntBetween(before, 1, MAX_ID)) return res.status(400).json({ errors: ['before must be an order number'] });
     res.json(await db.listOrderHistory(before, req.user.role === 'admin' ? null : req.user.id));
+  });
+
+  router.get('/reports', requireAdmin, async (req, res) => {
+    const { period, date } = req.query;
+    const errors = [];
+    if (!REPORT_PERIODS.includes(period)) errors.push(`period must be one of ${REPORT_PERIODS.join(', ')}`);
+    if (date !== undefined && !isDate(date)) errors.push('date must look like 2026-12-17');
+    if (errors.length) return res.status(400).json({ errors });
+    res.json(await db.getReport(period, date ?? null));
   });
 
   router.post('/orders', requireClient, async (req, res) => {

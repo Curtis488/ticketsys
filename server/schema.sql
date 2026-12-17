@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at);
 
+-- For reports, which go by when an order was completed.
+CREATE INDEX IF NOT EXISTS orders_updated_idx ON orders (updated_at);
+
 -- Databases made before delivery was its own type have an older rule here.
 ALTER TABLE orders
   DROP CONSTRAINT IF EXISTS orders_type_check,

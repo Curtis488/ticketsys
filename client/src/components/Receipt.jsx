@@ -49,9 +49,33 @@ function ReceiptDialog({ order, onClose }) {
   );
 }
 
+// Drawn as lines rather than a background, because browsers leave backgrounds out when printing.
+function VerifiedStamp() {
+  return (
+    <svg className="stamp" viewBox="0 0 200 200" role="img" aria-label="Verified">
+      <defs>
+        <path id="stamp-top" d="M 28 100 A 72 72 0 0 1 172 100" />
+        <path id="stamp-bottom" d="M 18 100 A 82 82 0 0 0 182 100" />
+      </defs>
+      <g fill="none" stroke="currentColor">
+        <circle cx="100" cy="100" r="96" strokeWidth="4" />
+        <circle cx="100" cy="100" r="62" strokeWidth="2" />
+        <path d="M 84 62 l 11 11 l 22 -24" strokeWidth="7" />
+        <path d="M 10 84 H 190 M 10 122 H 190" strokeWidth="3" />
+      </g>
+      <g fill="currentColor" textAnchor="middle" fontWeight="700">
+        <text x="100" y="114" fontSize="32" textLength="164" lengthAdjust="spacingAndGlyphs">VERIFIED</text>
+        <text fontSize="15" letterSpacing="1"><textPath href="#stamp-top" startOffset="50%">{RESTAURANT.name.toUpperCase()}</textPath></text>
+        <text fontSize="15" letterSpacing="1"><textPath href="#stamp-bottom" startOffset="50%">{RESTAURANT.phone}</textPath></text>
+      </g>
+    </svg>
+  );
+}
+
 function Receipt({ order }) {
   return (
     <article className="receipt">
+      {order.status !== 'cancelled' && <VerifiedStamp />}
       <div className="receipt-head">
         <h2>{RESTAURANT.name}</h2>
         <p>Tel: {RESTAURANT.phone}</p>

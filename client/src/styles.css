@@ -24,6 +24,7 @@
   --amber-soft: #fbf0d9;
   --green: #1c6340;
   --green-soft: #e4f2ea;
+  --chart: #2f69b3;
   --shadow: 0 1px 2px #14284b14;
   --serif: Cambria, Georgia, "Times New Roman", serif;
 }
@@ -51,6 +52,7 @@
   --amber-soft: #3d3014;
   --green: #86d5aa;
   --green-soft: #17362a;
+  --chart: #5b94dd;
   --shadow: none;
 }
 
@@ -214,10 +216,44 @@ label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .notes { padding: 8px 10px; border-left: 3px solid var(--amber); border-radius: 4px; background: var(--amber-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* Reports */
+.reports { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.reports .page-head { margin: 0; }
+.reports h3 { margin-bottom: 12px; }
+.report-controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.report-controls .tabs { margin: 0; }
+.report-dates { display: flex; align-items: center; gap: 10px; }
+.report-dates strong { min-width: 210px; text-align: center; }
+.report-dates button { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.report-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.report-tiles dt { color: var(--muted); font-size: 14px; }
+.report-tiles dd { margin: 4px 0 0; font-size: 25px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.report-foods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.analysis { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+.dish-bars { display: grid; gap: 12px; }
+.dish-bar { height: 8px; margin-top: 4px; border-radius: 0 4px 4px 0; background: var(--chart); }
+.reports summary { width: fit-content; padding: 6px 0; color: var(--primary-text); font-weight: 600; cursor: pointer; }
+.report-table { width: 100%; max-width: 640px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.report-table :is(th, td) { padding: 6px 0 6px 12px; border-bottom: 1px solid var(--border); text-align: right; }
+.report-table :is(th, td):first-child { padding-left: 0; text-align: left; overflow-wrap: anywhere; }
+
+.chart { display: flex; gap: 8px; height: 250px; padding: 10px 0 26px; }
+.chart-scale { position: relative; flex: none; width: 52px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart-scale span { position: absolute; right: 0; transform: translateY(50%); }
+.chart-plot { position: relative; flex: 1; display: flex; min-width: 0; }
+.chart-line { position: absolute; inset-inline: 0; border-top: 1px solid var(--border); }
+.chart-column { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; min-width: 0; padding-inline: 1px; }
+.chart-column.active { background: color-mix(in srgb, var(--chart) 12%, transparent); }
+.chart-bar { width: 100%; max-width: 24px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--chart); }
+.chart-label { position: absolute; top: calc(100% + 5px); color: var(--muted); font-size: 13px; white-space: nowrap; }
+.chart-tip { position: absolute; z-index: 1; top: 0; display: grid; width: max-content; max-width: 170px; margin-inline: 6px; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: 4px; background: var(--card); box-shadow: 0 4px 14px #0003; font-size: 13px; pointer-events: none; }
+.chart-tip strong { font-size: 15px; }
+
 /* Receipt: black on white in both themes, like the printed copy. */
 .receipt-dialog { width: min(440px, 100% - 24px); max-height: calc(100% - 24px); padding: 0; border: 0; border-radius: 6px; background: #fff; color: #111; }
 .receipt-dialog::backdrop { background: #000a; }
-.receipt { display: grid; gap: 14px; padding: 24px; }
+.receipt { position: relative; isolation: isolate; display: grid; gap: 14px; padding: 24px; }
+.stamp { position: absolute; z-index: -1; top: 50%; left: 50%; width: min(300px, 85%); color: #1d3f72; opacity: 0.17; transform: translate(-50%, -50%) rotate(-18deg); }
 .receipt-head, .receipt-thanks, .receipt-cancelled { text-align: center; }
 .receipt h2 { margin: 0; font-size: 22px; }
 .receipt .details { padding-block: 12px; border-block: 1px solid #999; }
@@ -326,7 +362,12 @@ html { scroll-padding-block: 70px; }
     background: var(--bg);
   }
   .categories button { flex: none; }
-  .history { grid-template-columns: minmax(0, 1fr); }
+  .history, .report-foods { grid-template-columns: minmax(0, 1fr); }
+  .report-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .report-tiles .card { padding: 12px; }
+  .report-tiles dd { font-size: 20px; }
+  .report-controls .tabs, .report-dates { width: 100%; }
+  .report-controls .tabs button, .report-dates strong { flex: 1; min-width: 0; padding-inline: 6px; }
 
   .dish-form { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
   .dish-form label:nth-of-type(-n + 2) { grid-column: 1 / -1; }

@@ -19,6 +19,57 @@ const SELECT_ORDERS = `
          ) ORDER BY i.dish_id) AS items
     FROM orders o JOIN order_items i ON i.order_id = o.id`;
 
+// The length of one bar in the sales chart.
+const REPORT_STEPS = { day: '1 hour', week: '1 day', month: '1 day', year: '1 month' };
+
+// Totals for the day, week, month or year ($1) containing a date ($2, or today), in Ghana time.
+// Orders count from when they were completed, which is the last time their status changed.
+// A period still in progress is compared with the previous one up to the same point.
+const SELECT_REPORT = `
+  WITH clock AS (
+    SELECT now() AT TIME ZONE 'Africa/Accra' AS now_local, ('1 ' || $1)::interval AS step
+  ), bounds AS (
+    SELECT *, date_trunc($1, coalesce($2::date::timestamp, now_local)) AS since FROM clock
+  ), period AS (
+    SELECT since, since + step AS until, since - step AS prev_since,
+           now_local >= since AND now_local < since + step AS in_progress,
+           CASE WHEN now_local >= since AND now_local < since + step
+                THEN least(since - step + (now_local - since), since) ELSE since END AS prev_until,
+           now_local
+      FROM bounds
+  ), finished AS (
+    SELECT o.id, o.type, o.status, o.updated_at AT TIME ZONE 'Africa/Accra' AS at,
+           (SELECT sum(i.price * i.quantity) FROM order_items i WHERE i.order_id = o.id) AS total
+      FROM orders o, period
+     WHERE o.status IN ('completed', 'cancelled')
+       AND o.updated_at >= prev_since AT TIME ZONE 'Africa/Accra'
+       AND o.updated_at < until AT TIME ZONE 'Africa/Accra'
+  ), done AS (
+    SELECT finished.* FROM finished, period WHERE status = 'completed' AND at >= since
+  )
+  SELECT $1 AS period, since AS "from", in_progress AS "inProgress",
+         (until - interval '1 day')::timestamp AS "lastDay",
+         prev_since::date AS "previousDate",
+         CASE WHEN until <= now_local THEN until::date END AS "nextDate",
+         (SELECT count(*) FROM done) AS orders,
+         (SELECT coalesce(sum(total), 0) FROM done) AS revenue,
+         (SELECT count(*) FROM finished WHERE status = 'cancelled' AND at >= since) AS cancelled,
+         (SELECT json_build_object('orders', count(*), 'revenue', coalesce(sum(total), 0))
+            FROM finished WHERE status = 'completed' AND at < prev_until) AS previous,
+         (SELECT json_agg(t) FROM (SELECT type, count(*) AS orders FROM done GROUP BY type) t) AS types,
+         (SELECT json_agg(b ORDER BY b.start) FROM (
+            SELECT start, count(done.id) AS orders, coalesce(sum(total), 0) AS revenue
+              FROM generate_series(since, until - $3::interval, $3::interval) AS start
+              LEFT JOIN done ON at >= start AND at < start + $3::interval
+             GROUP BY start) b) AS buckets,
+         (SELECT json_agg(d ORDER BY d.quantity DESC, d.revenue DESC, d.name) FROM (
+            SELECT dishes.id, dishes.name, available, coalesce(sum(i.quantity), 0) AS quantity,
+                   coalesce(sum(i.price * i.quantity), 0) AS revenue
+              FROM dishes
+              LEFT JOIN (order_items i JOIN done ON done.id = i.order_id) ON i.dish_id = dishes.id
+             GROUP BY dishes.id) d) AS dishes
+    FROM period`;
+
 // Turns the usual connection problems into advice someone can act on.
 export function explainDbError(err) {
   if (/client password must be a string/.test(err.message)) {
@@ -151,6 +202,16 @@ export function createDb(connectionString) {
         [before, userId]
       );
       return { orders: rows.slice(0, HISTORY_PAGE), hasMore: rows.length > HISTORY_PAGE };
+    },
+
+    async getReport(period, date) {
+      // As JSON, so counts arrive as numbers and times without a time zone.
+      const { report } = await one(`SELECT row_to_json(r) AS report FROM (${SELECT_REPORT}) r`, [
+        period,
+        date,
+        REPORT_STEPS[period],
+      ]);
+      return { ...report, types: report.types ?? [], dishes: report.dishes ?? [] };
     },
 
     // `items` is [{ dishId, quantity }] with no repeated dish. Prices always come from the menu.

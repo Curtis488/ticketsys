@@ -249,6 +249,7 @@ test('clients only reach their own orders', async () => {
 
   const adminOnly = [
     ['GET', '/orders'],
+    ['GET', '/reports?period=day'],
     ['PATCH', `/dishes/${jollof.id}`, { price: 1 }],
     ['POST', '/dishes', { name: 'Free food', category: 'rice', price: 0 }],
   ];
@@ -270,6 +271,46 @@ test('clients only reach their own orders', async () => {
   assert.strictEqual((await setStatus(ama, first.id, 'cancelled')).body.status, 'cancelled');
   await call('PATCH', `/orders/${second.id}`, { status: 'preparing' });
   assert.strictEqual((await setStatus(ama, second.id, 'cancelled')).status, 409);
+});
+
+test('reports add up completed orders for each period', async () => {
+  const sql = new pg.Client({ connectionString: testUrl });
+  await sql.connect();
+  const finish = async (time, quantity, status = 'completed') => {
+    const { body } = await call('POST', '/orders', order([{ dishId: jollof.id, quantity }]));
+    await call('PATCH', `/orders/${body.id}`, { status });
+    await sql.query('UPDATE orders SET updated_at = $2 WHERE id = $1', [body.id, time]);
+    return body.total;
+  };
+  // 2020-02-12 is a Wednesday; its week starts on Monday the 10th.
+  const price = await finish('2020-02-12T13:05:00Z', 1);
+  await finish('2020-02-12T23:59:59Z', 2);
+  await finish('2020-02-12T15:00:00Z', 9, 'cancelled');
+  await finish('2020-02-11T10:00:00Z', 4);
+  await finish('2020-02-29T10:00:00Z', 8);
+  await finish('2020-12-31T10:00:00Z', 16);
+  await sql.end();
+
+  const report = async (period, date = '2020-02-12') => (await call('GET', `/reports?period=${period}&date=${date}`)).body;
+  const day = await report('day');
+  assert.deepStrictEqual([day.orders, day.revenue, day.cancelled], [2, 3 * price, 1]);
+  assert.deepStrictEqual(day.previous, { orders: 1, revenue: 4 * price });
+  assert.deepStrictEqual([day.from, day.previousDate, day.nextDate], ['2020-02-12T00:00:00', '2020-02-11', '2020-02-13']);
+  assert.strictEqual(day.buckets.length, 24);
+  assert.deepStrictEqual(day.buckets[13], { start: '2020-02-12T13:00:00', orders: 1, revenue: price });
+  assert.deepStrictEqual([day.dishes[0].id, day.dishes[0].quantity], [jollof.id, 3]);
+  assert.strictEqual(day.dishes.at(-1).quantity, 0);
+
+  const summary = ({ from, orders, revenue, buckets }) => [from.slice(0, 10), orders, revenue / price, buckets.length];
+  assert.deepStrictEqual(summary(await report('week')), ['2020-02-10', 3, 7, 7]);
+  assert.deepStrictEqual(summary(await report('month')), ['2020-02-01', 4, 15, 29]);
+  assert.deepStrictEqual(summary(await report('year')), ['2020-01-01', 5, 31, 12]);
+
+  const today = (await call('GET', '/reports?period=day')).body;
+  assert.deepStrictEqual([today.inProgress, today.nextDate], [true, null]);
+  for (const query of ['', '?period=hour', '?period=day&date=2020-02-30', '?period=day&date=x']) {
+    assert.strictEqual((await call('GET', `/reports${query}`)).status, 400, query);
+  }
 });
 
 test('the admin login', async () => {

@@ -24,6 +24,7 @@ export const api = {
   updateDish: (id, changes) => request(`/dishes/${id}`, { method: 'PATCH', body: changes }),
   activeOrders: () => request('/orders'),
   orderHistory: (before) => request(`/orders/history${before ? `?before=${before}` : ''}`),
+  report: (period, date) => request(`/reports?period=${period}${date ? `&date=${date}` : ''}`),
   createOrder: (order) => request('/orders', { method: 'POST', body: order }),
   setOrderStatus: (id, status) => request(`/orders/${id}`, { method: 'PATCH', body: { status } }),
 };
