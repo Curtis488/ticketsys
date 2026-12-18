@@ -74,6 +74,8 @@ test/api.test.js
 
 Clients can change their name, and their password through an emailed link, in **Settings**.
 
+Dish photos are in `client/public/dishes`, and `client/src/dishPhotos.json` matches them to dishes by name, with the photographer and licence of each (shown under **Photo credits** on the menu). A dish without one shows the icon of its category.
+
 The light or dark theme follows the device until someone picks one in **Settings**.
 
 A guided tutorial opens the first time each person logs in on a device, and again from **Settings**.

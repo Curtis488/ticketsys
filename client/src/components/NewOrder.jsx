@@ -5,7 +5,8 @@ import { cn } from '../lib/utils.js';
 import { CATEGORY_LABELS, formatPrice } from '../util.js';
 import { orderTotal } from '../useDraft.js';
 import { KentePattern } from './Brand.jsx';
-import CategoryIcon, { CATEGORY_ICONS } from './CategoryIcon.jsx';
+import { CATEGORY_ICONS } from './CategoryIcon.jsx';
+import DishPhoto, { PhotoCredits } from './DishPhoto.jsx';
 import QuantityStepper from './QuantityStepper.jsx';
 import { Button } from './ui/button.jsx';
 
@@ -58,6 +59,8 @@ export default function NewOrder({ userName, dishes, order, onViewTicket }) {
         </motion.div>
       ))}
 
+      <PhotoCredits dishes={dishes} />
+
       <AnimatePresence>
         {draft.items.length > 0 && (
           <motion.div
@@ -87,26 +90,32 @@ function Dish({ dish, quantity, onQuantity }) {
   return (
     <div
       className={cn(
-        'dish flex flex-col rounded-2xl border bg-card p-3.5 shadow-card transition-[border-color,box-shadow,background-color] md:p-4',
+        'dish flex flex-col overflow-hidden rounded-2xl border bg-card p-3.5 shadow-card transition-[border-color,box-shadow,background-color] md:p-4',
         selected && 'selected border-primary-text bg-primary-soft ring-1 ring-primary-text',
         !selected && dish.available && 'hover:border-primary-text hover:shadow-raised'
       )}
     >
       <button
         type="button"
-        className="dish-main grid flex-1 grid-cols-[auto_1fr] grid-rows-[auto_auto_1fr_auto] gap-y-1 rounded-lg text-left"
+        className="dish-main flex flex-1 flex-col gap-1 rounded-lg text-left"
         aria-pressed={selected}
         disabled={!dish.available}
         onClick={() => !selected && onQuantity(1)}
       >
-        <span className="dish-name col-span-2 row-start-2 mt-2 text-[17px] leading-snug">{dish.name}</span>
-        {dish.description && <span className="muted col-span-2 row-start-3 leading-snug">{dish.description}</span>}
-        <span className="amount col-start-2 row-start-1 self-center justify-self-end text-[17px] font-semibold">{formatPrice(dish.price)}</span>
-        <CategoryIcon category={dish.category} className={cn('col-start-1 row-start-1', !dish.available && 'grayscale')} />
+        <span className="dish-name text-[17px] leading-snug">{dish.name}</span>
+        {/* The picture is shown first and reaches the edges of the card; the name is read out first. */}
+        <span className="relative -order-1 -mx-3.5 -mt-3.5 mb-2 block md:-mx-4 md:-mt-4">
+          <DishPhoto dish={dish} />
+          <span className="amount absolute right-2 bottom-2 rounded-lg bg-card px-2 py-0.5 text-[16px] font-semibold shadow-card">
+            {formatPrice(dish.price)}
+          </span>
+        </span>
+        {dish.description && <span className="muted leading-snug">{dish.description}</span>}
+        <span className="flex-1" />
         {!selected && (
           <span
             className={cn(
-              'col-span-2 row-start-4 mt-3 flex h-10 items-center justify-center gap-1.5 rounded-lg font-semibold pointer-coarse:h-11',
+              'mt-2 flex h-10 items-center justify-center gap-1.5 rounded-lg font-semibold pointer-coarse:h-11',
               dish.available ? 'bg-primary-soft text-primary-text' : 'bg-destructive-soft text-destructive'
             )}
           >
