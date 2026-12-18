@@ -42,7 +42,7 @@ export default function ChangeName({ name, onChanged }) {
             }}
           />
         </label>
-        <p className="muted">The restaurant sees this name on your orders.</p>
+        <p className="muted">The restaurant sees this name on dine-in orders. Takeaway and delivery orders use the name you type on the ticket.</p>
         {error && <p className="error" role="alert">{error}</p>}
         {state === 'saved' && <p className="success" role="status">Your name has been changed.</p>}
         <Button type="submit" variant="outline" disabled={!isNew || state === 'saving'}>
