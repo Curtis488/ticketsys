@@ -1,6 +1,6 @@
 // Creates the app database (and the test database, if TEST_DATABASE_URL is set) and its tables.
 import pg from 'pg';
-import { requireEnv } from '../server/env.js';
+import { MIGRATIONS, requireEnv } from '../server/env.js';
 import { createDb, explainDbError } from '../server/db.js';
 
 async function ensureDatabase(url) {
@@ -24,7 +24,7 @@ async function ensureDatabase(url) {
 
   const db = createDb(url);
   try {
-    await db.migrate();
+    await db.migrate(MIGRATIONS);
     console.log(`Tables are ready in "${name}".`);
   } finally {
     await db.close();

@@ -3,10 +3,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { requireEnv } from './env.js';
-import { createApp } from './app.js';
-import { createAdmin } from './auth.js';
-import { createMailer } from './mailer.js';
+import { MIGRATIONS, requireEnv } from './env.js';
+import { createAppFromEnv } from './setup.js';
 import { createDb, explainDbError } from './db.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,26 +13,14 @@ const dev = process.argv.includes('--dev');
 
 const db = createDb(requireEnv('DATABASE_URL'));
 try {
-  await db.migrate();
+  await db.migrate(MIGRATIONS);
 } catch (err) {
   console.error(`Could not connect to the database: ${explainDbError(err)}`);
   process.exit(1);
 }
 
-const adminPassword = requireEnv('ADMIN_PASSWORD');
-if (adminPassword.length < 8) {
-  console.error('ADMIN_PASSWORD in .env must be at least 8 characters.');
-  process.exit(1);
-}
-const admin = createAdmin({ email: requireEnv('ADMIN_EMAIL'), password: adminPassword });
-
-const mailer = createMailer({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT) || 465,
-  user: process.env.SMTP_USER,
-  pass: process.env.SMTP_PASS,
-  from: process.env.MAIL_FROM,
-});
+const appUrl = process.env.APP_URL || `http://localhost:${port}`;
+const { app, mailer } = createAppFromEnv({ db, appUrl });
 if (mailer) {
   mailer.verify().then(
     () => console.log('Email is ready.'),
@@ -44,8 +30,6 @@ if (mailer) {
   console.log('Email is off: set SMTP_USER and SMTP_PASS in .env to send welcome and password emails.');
 }
 
-const appUrl = (process.env.APP_URL || `http://localhost:${port}`).replace(/\/+$/, '');
-const app = createApp({ db, admin, mailer, appUrl });
 const server = http.createServer(app);
 
 if (dev) {

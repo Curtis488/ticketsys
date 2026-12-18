@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
 const scryptAsync = promisify(scrypt);
@@ -22,30 +22,8 @@ export const newToken = () => randomBytes(32).toString('hex');
 // Only this hash is stored, so a leaked database can't be used to sign in.
 export const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
-// Blocks a key after `max` hits until the window has passed.
-export function createLimiter({ max, windowMs }) {
-  const hits = new Map();
-  const current = (key) => {
-    const entry = hits.get(key);
-    if (entry && entry.until <= Date.now()) hits.delete(key);
-    return hits.get(key);
-  };
-  return {
-    isBlocked: (key) => (current(key)?.count ?? 0) >= max,
-    hit(key) {
-      if (hits.size > 10_000) for (const k of [...hits.keys()]) current(k);
-      const entry = current(key) ?? { count: 0, until: Date.now() + windowMs };
-      entry.count++;
-      hits.set(key, entry);
-    },
-    clear: (key) => hits.delete(key),
-  };
-}
-
-// The single admin login. Its sessions live in memory, so restarting the server (which is
-// needed to change the password in .env) also logs the admin out everywhere.
+// The single admin login.
 export function createAdmin({ email, password }) {
-  const sessions = new Map();
   const digest = (text) => createHash('sha256').update(text).digest();
   const adminEmail = email.toLowerCase();
   const domain = adminEmail.slice(adminEmail.lastIndexOf('@'));
@@ -55,11 +33,8 @@ export function createAdmin({ email, password }) {
     // Clients can't register lookalike addresses at the admin's domain.
     isReserved: (candidate) => candidate.endsWith(domain),
     checkPassword: (candidate) => timingSafeEqual(digest(candidate), digest(password)),
-    startSession(tokenHash, expiresAt) {
-      for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
-      sessions.set(tokenHash, expiresAt.getTime());
-    },
-    hasSession: (tokenHash) => (sessions.get(tokenHash) ?? 0) > Date.now(),
-    endSession: (tokenHash) => sessions.delete(tokenHash),
+    // What identifies an admin session in the database. It depends on the login details,
+    // so changing the admin password also logs the admin out everywhere.
+    sessionKey: (token) => createHmac('sha256', token).update(`${adminEmail}\n${password}`).digest('hex'),
   };
 }

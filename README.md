@@ -26,7 +26,7 @@ Set `SMTP_USER` and `SMTP_PASS` in `.env`. For Gmail, use an [app password](http
 Set `APP_URL` to the app's public address once it is hosted, because the links in emails use it.
 Without email the app still runs, but passwords can't be changed.
 
-The server also creates any missing tables when it starts; the schema is in [server/schema.sql](server/schema.sql).
+The server also creates any missing tables when it starts; the schema is in [netlify/database/migrations](netlify/database/migrations).
 
 For production:
 
@@ -46,7 +46,7 @@ server/
   index.js     starts the server; in dev mode runs Vite inside Express
   app.js       the Express API routes and validation
   db.js        PostgreSQL queries
-  schema.sql   tables and indexes
+  setup.js     builds the API from the settings (local server and Netlify)
   env.js       loads .env
   auth.js      password hashing, session tokens, limits, the admin login
   mailer.js    sends the welcome and password emails
@@ -100,3 +100,9 @@ Prices are whole pesewas (100 = GH₵ 1).
 | PATCH | `/api/orders/:id` | `{ status }`; clients can only cancel their own new orders |
 
 Categories are `soups`, `rice`, `grills`, `sides` and `drinks`. Order types are `dine_in`, `takeaway` and `delivery`.
+
+## Hosting on Netlify
+
+The pages are served from `dist`, the API runs as one function ([netlify/functions/api.js](netlify/functions/api.js)) and the data lives in Netlify Database, which is separate from the local one. Deploying creates the database and applies the files in `netlify/database/migrations`. Each file is applied only once there, so put later table changes in a new numbered file that is safe to repeat.
+
+Set these in the Netlify site's environment variables: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and for emails `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER` and `SMTP_PASS`. Links in emails use the site's own address unless `APP_URL` is set.

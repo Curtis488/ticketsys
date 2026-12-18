@@ -1,4 +1,5 @@
--- Safe to run repeatedly: the server runs it on every start.
+-- Safe to run repeatedly: locally, the server runs every file in this folder on each start.
+-- On Netlify each file runs once, so once the site is live, put changes in a new numbered file.
 -- All money is stored in pesewas (100 pesewas = GH₵ 1) so totals are exact.
 
 -- Clients only. The one admin login lives in .env.
@@ -13,6 +14,18 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash  text PRIMARY KEY,
   user_id     integer NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  expires_at  timestamptz NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  session_key text PRIMARY KEY,
+  expires_at  timestamptz NOT NULL
+);
+
+-- Counts recent attempts (logins, sign-ups, password emails) so they can be limited.
+CREATE TABLE IF NOT EXISTS attempts (
+  key         text PRIMARY KEY,
+  count       integer NOT NULL,
   expires_at  timestamptz NOT NULL
 );
 

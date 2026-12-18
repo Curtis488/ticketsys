@@ -1,7 +1,6 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import pg from 'pg';
-
-const schema = fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
 
 const HISTORY_PAGE = 50;
 
@@ -83,8 +82,8 @@ export function explainDbError(err) {
 
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
 
-export function createDb(connectionString) {
-  const pool = new pg.Pool({ connectionString });
+export function createDb(connectionString, poolOptions) {
+  const pool = new pg.Pool({ connectionString, ...poolOptions });
   // Without a listener, losing an idle connection (e.g. PostgreSQL restarting) would crash the server.
   pool.on('error', (err) => console.error(`Database connection lost: ${err.message}`));
 
@@ -105,7 +104,12 @@ export function createDb(connectionString) {
   const getOrder = (id) => one(`${SELECT_ORDERS} WHERE o.id = $1 GROUP BY o.id`, [id]);
 
   return {
-    migrate: () => pool.query(schema),
+    // Runs every .sql file in the folder, in order. They are all safe to repeat.
+    async migrate(folder) {
+      for (const file of fs.readdirSync(folder).sort()) {
+        if (file.endsWith('.sql')) await pool.query(fs.readFileSync(path.join(folder, file), 'utf8'));
+      }
+    },
     close: () => pool.end(),
 
     createUser: ({ name, email, passwordHash }) =>
@@ -135,6 +139,31 @@ export function createDb(connectionString) {
       ),
 
     deleteSession: (tokenHash) => pool.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]),
+
+    async createAdminSession(key, expiresAt) {
+      await pool.query('DELETE FROM admin_sessions WHERE expires_at <= now()');
+      await pool.query('INSERT INTO admin_sessions (session_key, expires_at) VALUES ($1, $2)', [key, expiresAt]);
+    },
+
+    hasAdminSession: async (key) =>
+      Boolean(await one('SELECT 1 FROM admin_sessions WHERE session_key = $1 AND expires_at > now()', [key])),
+
+    deleteAdminSession: (key) => pool.query('DELETE FROM admin_sessions WHERE session_key = $1', [key]),
+
+    // Counts one more attempt and resolves to how many there have been since the window opened.
+    async countAttempt(key, windowMs) {
+      await pool.query('DELETE FROM attempts WHERE expires_at <= now()');
+      const { count } = await one(
+        `INSERT INTO attempts AS a (key, count, expires_at)
+         VALUES ($1, 1, now() + $2 * interval '1 millisecond')
+         ON CONFLICT (key) DO UPDATE SET count = a.count + 1
+         RETURNING count`,
+        [key, windowMs]
+      );
+      return count;
+    },
+
+    clearAttempts: (key) => pool.query('DELETE FROM attempts WHERE key = $1', [key]),
 
     async createPasswordReset(tokenHash, userId, expiresAt) {
       await pool.query('DELETE FROM password_resets WHERE expires_at <= now()');

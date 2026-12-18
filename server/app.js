@@ -1,5 +1,5 @@
 import express from 'express';
-import { checkPassword, createLimiter, hashPassword, hashToken, newToken } from './auth.js';
+import { checkPassword, hashPassword, hashToken, newToken } from './auth.js';
 import { passwordEmail, welcomeEmail } from './mailer.js';
 
 const CATEGORIES = ['soups', 'rice', 'grills', 'sides', 'extras', 'drinks'];
@@ -146,14 +146,24 @@ function apiRouter({ db, admin, mailer, appUrl }) {
   // ---------- accounts ----------
 
   const cookieOptions = (req) => ({ httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
-  const logins = createLimiter({ max: 10, windowMs: HOUR_MS / 4 });
-  const registrations = createLimiter({ max: 30, windowMs: HOUR_MS });
-  const passwordRequests = createLimiter({ max: 5, windowMs: HOUR_MS });
+
+  // Allows `max` attempts per key until the window has passed. Keys are hashed because they
+  // contain email and network addresses.
+  const limiter = (name, max, windowMs) => {
+    const keyFor = (key) => hashToken(`${name} ${key}`);
+    return {
+      tooMany: async (key) => (await db.countAttempt(keyFor(key), windowMs)) > max,
+      clear: (key) => db.clearAttempts(keyFor(key)),
+    };
+  };
+  const logins = limiter('login', 10, HOUR_MS / 4);
+  const registrations = limiter('register', 30, HOUR_MS);
+  const passwordRequests = limiter('password', 5, HOUR_MS);
 
   async function startSession(req, res, user) {
     const token = newToken();
     const expiresAt = new Date(Date.now() + SESSION_MS);
-    if (user.role === 'admin') admin.startSession(hashToken(token), expiresAt);
+    if (user.role === 'admin') await db.createAdminSession(admin.sessionKey(token), expiresAt);
     else await db.createSession(hashToken(token), user.id, expiresAt);
     res.cookie(SESSION_COOKIE, token, { ...cookieOptions(req), maxAge: SESSION_MS });
   }
@@ -162,12 +172,13 @@ function apiRouter({ db, admin, mailer, appUrl }) {
 
   router.use(async (req, res, next) => {
     const token = sessionToken(req);
-    const tokenHash = token && hashToken(token);
-    if (tokenHash && admin.hasSession(tokenHash)) {
-      req.user = admin.user;
-    } else {
-      const client = tokenHash && (await db.getSessionUser(tokenHash));
-      req.user = client ? asClient(client) : null;
+    req.user = null;
+    if (token) {
+      const [client, isAdmin] = await Promise.all([
+        db.getSessionUser(hashToken(token)),
+        db.hasAdminSession(admin.sessionKey(token)),
+      ]);
+      req.user = isAdmin ? admin.user : client && asClient(client);
     }
     next();
   });
@@ -188,16 +199,15 @@ function apiRouter({ db, admin, mailer, appUrl }) {
     }
   }
 
-  // New accounts are always clients. The only admin is the one in .env.
+  // New accounts are always clients. The only admin is the one in the settings.
   router.post('/register', async (req, res) => {
     const { errors, value } = validateRegistration(req.body);
     if (errors.length) return res.status(400).json({ errors });
     const { name, email, password } = value;
     if (admin.isReserved(email)) return res.status(400).json({ errors: ['that email address cannot be registered'] });
-    if (registrations.isBlocked(req.ip)) {
+    if (await registrations.tooMany(req.ip)) {
       return res.status(429).json({ error: 'Too many new accounts. Try again later.' });
     }
-    registrations.hit(req.ip);
     const user = asClient(await db.createUser({ name, email, passwordHash: await hashPassword(password) }));
     await startSession(req, res, user);
     res.status(201).json({ user, emailSent: await trySend(welcomeEmail(user, appUrl)) });
@@ -207,7 +217,7 @@ function apiRouter({ db, admin, mailer, appUrl }) {
     const email = str(req.body.email, 255).toLowerCase();
     const password = typeof req.body.password === 'string' ? req.body.password.slice(0, MAX_PASSWORD + 1) : '';
     const key = `${req.ip} ${email}`;
-    if (logins.isBlocked(key)) {
+    if (await logins.tooMany(key)) {
       return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
     }
     let user = null;
@@ -217,11 +227,8 @@ function apiRouter({ db, admin, mailer, appUrl }) {
       const { passwordHash, ...client } = (await db.getLogin(email)) ?? {};
       if (await checkPassword(password, passwordHash)) user = asClient(client);
     }
-    if (!user) {
-      logins.hit(key);
-      return res.status(401).json({ error: 'Wrong email or password' });
-    }
-    logins.clear(key);
+    if (!user) return res.status(401).json({ error: 'Wrong email or password' });
+    await logins.clear(key);
     await startSession(req, res, user);
     res.json({ user });
   });
@@ -229,7 +236,7 @@ function apiRouter({ db, admin, mailer, appUrl }) {
   router.post('/logout', async (req, res) => {
     const token = sessionToken(req);
     if (token) {
-      admin.endSession(hashToken(token));
+      await db.deleteAdminSession(admin.sessionKey(token));
       await db.deleteSession(hashToken(token));
     }
     res.clearCookie(SESSION_COOKIE, cookieOptions(req));
@@ -246,28 +253,26 @@ function apiRouter({ db, admin, mailer, appUrl }) {
   // Works for a logged-in client, or for anyone with an email address ("Forgot password?").
   router.post('/password/request', async (req, res) => {
     if (req.user?.role === 'admin') {
-      return res.status(403).json({ error: 'The admin password is changed in the .env file' });
+      return res.status(403).json({ error: 'The admin password is changed in the server settings' });
     }
     if (!mailer) return res.status(503).json({ error: 'Email is not set up yet, so passwords cannot be changed' });
     const email = req.user?.email ?? str(req.body.email, 255).toLowerCase();
     if (!email) return res.status(400).json({ errors: ['email is required'] });
-    if (passwordRequests.isBlocked(email)) {
+    if (await passwordRequests.tooMany(email)) {
       return res.status(429).json({ error: 'Too many requests. Try again in an hour.' });
     }
-    passwordRequests.hit(email);
 
     if (req.user) {
       const sent = await sendPasswordLink(req.user);
       return sent ? res.status(204).end() : res.status(502).json({ error: 'The email could not be sent. Try again later.' });
     }
     // Answer the same way, at the same speed, whether or not the address has an account.
-    res.status(204).end();
-    try {
+    const sending = (async () => {
       const user = await db.getLogin(email);
       if (user) await sendPasswordLink(user);
-    } catch (err) {
-      console.error(err);
-    }
+    })().catch((err) => console.error(err));
+    req.waitUntil?.(sending); // Netlify would otherwise stop as soon as the answer is sent
+    res.status(204).end();
   });
 
   router.post('/password/reset', async (req, res) => {

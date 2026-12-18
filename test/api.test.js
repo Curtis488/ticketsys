@@ -1,7 +1,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert';
 import pg from 'pg';
-import { requireEnv } from '../server/env.js';
+import { MIGRATIONS, requireEnv } from '../server/env.js';
 import { createApp } from '../server/app.js';
 import { createAdmin } from '../server/auth.js';
 import { createDb } from '../server/db.js';
@@ -12,9 +12,11 @@ const admin = new pg.Client({ connectionString: testUrl });
 await admin.connect();
 
 const db = createDb(testUrl);
-await db.migrate();
-await admin.query('TRUNCATE order_items, orders, dishes, sessions, password_resets, users RESTART IDENTITY');
-await db.migrate(); // puts the starter menu back
+await db.migrate(MIGRATIONS);
+await admin.query(
+  `TRUNCATE order_items, orders, dishes, sessions, admin_sessions, attempts, password_resets, users RESTART IDENTITY`
+);
+await db.migrate(MIGRATIONS); // puts the starter menu back
 await admin.end();
 
 const ADMIN = { email: 'name@restaurant.Admin', password: 'admin-test-pass' };
@@ -76,7 +78,7 @@ test('starter menu is added once', async () => {
   assert.ok(menu.length > 20);
   assert.strictEqual(dish('Extra Shito').category, 'extras');
   assert.strictEqual(dish('Extra Chicken').category, 'extras');
-  await db.migrate();
+  await db.migrate(MIGRATIONS);
   assert.strictEqual((await call('GET', '/dishes')).body.length, menu.length);
 });
 
@@ -403,4 +405,48 @@ test('only delivery orders need, and keep, a phone number and location', async (
     const other = await call('POST', '/orders', order(items, { ...delivery, type }));
     assert.deepStrictEqual([other.body.type, other.body.phone, other.body.location], [type, '', '']);
   }
+});
+
+test('changing the admin password ends admin sessions', async () => {
+  const changed = createApp({ db, admin: createAdmin({ ...ADMIN, password: 'another-pass' }), mailer: null, appUrl: '' }).listen(0);
+  await new Promise((resolve) => changed.once('listening', resolve));
+  const res = await fetch(`http://localhost:${changed.address().port}/api/me`, { headers: { cookie: adminCookie } });
+  changed.close();
+  assert.strictEqual((await res.json()).user, null);
+  assert.strictEqual((await call('GET', '/me')).body.user.role, 'admin');
+});
+
+test('the Netlify function runs the same API', async () => {
+  Object.assign(process.env, {
+    NETLIFY_DB_URL: testUrl,
+    ADMIN_EMAIL: ADMIN.email,
+    ADMIN_PASSWORD: ADMIN.password,
+    SMTP_USER: '',
+    SMTP_PASS: '',
+    MAIL_FROM: '',
+  });
+  const { default: api } = await import('../netlify/functions/api.js');
+  const send = (method, url, { body, cookie = '' } = {}) =>
+    api(
+      new Request(`https://app.test/api${url}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', cookie },
+        body: body && JSON.stringify(body),
+      }),
+      { ip: '203.0.113.7', waitUntil() {} }
+    );
+
+  assert.strictEqual((await send('GET', '/dishes')).status, 401);
+  assert.strictEqual((await send('POST', '/login', { body: { email: ADMIN.email, password: 'nope' } })).status, 401);
+
+  const loggedIn = await send('POST', '/login', { body: ADMIN });
+  assert.strictEqual(loggedIn.status, 200);
+  const [setCookie] = loggedIn.headers.getSetCookie();
+  assert.match(setCookie, /HttpOnly; Secure; SameSite=Lax/);
+  const cookie = setCookie.split(';')[0];
+
+  assert.strictEqual((await (await send('GET', '/dishes', { cookie })).json())[0].name, menu[0].name);
+  assert.strictEqual((await send('GET', '/reports?period=day&date=2026-12-17', { cookie })).status, 200);
+  assert.strictEqual((await send('POST', '/logout', { cookie })).status, 204);
+  assert.strictEqual((await send('GET', '/dishes', { cookie })).status, 401);
 });
