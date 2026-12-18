@@ -14,7 +14,7 @@ await admin.connect();
 const db = createDb(testUrl);
 await db.migrate(MIGRATIONS);
 await admin.query(
-  `TRUNCATE order_items, orders, dishes, sessions, admin_sessions, attempts, password_resets, users RESTART IDENTITY`
+  `TRUNCATE order_items, orders, dish_photos, dishes, sessions, admin_sessions, attempts, password_resets, users RESTART IDENTITY`
 );
 await db.migrate(MIGRATIONS); // puts the starter menu back
 await admin.end();
@@ -162,7 +162,7 @@ test('editing a dish', async () => {
   const { body: o } = await call('POST', '/orders', order([{ dishId: redRed.id, quantity: 1 }]));
   const changes = { name: 'Red Red with Fish', description: '', category: 'sides', price: 5000 };
   const edited = await call('PATCH', `/dishes/${redRed.id}`, changes);
-  assert.deepStrictEqual(edited.body, { id: redRed.id, available: true, ...changes });
+  assert.deepStrictEqual(edited.body, { id: redRed.id, available: true, photo: 'starter', ...changes });
   const saved = (await call('GET', '/orders')).body.find((x) => x.id === o.id);
   assert.strictEqual(saved.items[0].name, 'Red Red');
 
@@ -170,6 +170,59 @@ test('editing a dish', async () => {
   assert.strictEqual((await call('PATCH', `/dishes/${redRed.id}`, { name: ' ' })).status, 400);
   assert.strictEqual((await call('PATCH', `/dishes/${redRed.id}`, { category: 'x' })).status, 400);
   assert.strictEqual((await call('PATCH', '/dishes/9999', { name: 'x' })).status, 404);
+});
+
+// The first bytes decide what a file is, so these are enough to pass for photos.
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x80, 0xfe, 0x0d, 0x0a]);
+const PNG = Buffer.from('89504e470d0a1a0a00ff', 'hex');
+const sendPhoto = (cookie, id, data, type = 'image/jpeg') =>
+  fetch(`${base}/dishes/${id}/photo`, { method: 'PUT', headers: { 'Content-Type': type, cookie }, body: data });
+const getPhoto = (cookie, id, version) => fetch(`${base}/dishes/${id}/photo/${version}`, { headers: { cookie } });
+
+test('only the admin can add, change and remove dish photos', async () => {
+  const { id } = sobolo;
+  const photoNow = async () => (await call('GET', '/dishes')).body.find((d) => d.id === id).photo;
+  assert.strictEqual(sobolo.photo, 'starter');
+
+  assert.strictEqual((await sendPhoto('', id, JPEG)).status, 401);
+  assert.strictEqual((await sendPhoto(regular.cookie, id, JPEG)).status, 403);
+  assert.strictEqual((await callAs(regular.cookie, 'PATCH', `/dishes/${id}`, { photo: 'none' })).status, 403);
+  assert.strictEqual(await photoNow(), 'starter');
+
+  const added = await sendPhoto(adminCookie, id, JPEG);
+  assert.strictEqual(added.status, 200);
+  const first = (await added.json()).photo;
+  assert.strictEqual(await photoNow(), first);
+  const seen = await getPhoto(regular.cookie, id, first); // clients can look
+  assert.strictEqual(seen.headers.get('content-type'), 'image/jpeg');
+  assert.strictEqual(seen.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepStrictEqual(Buffer.from(await seen.arrayBuffer()), JPEG);
+  assert.strictEqual((await getPhoto('', id, first)).status, 401);
+
+  // A client still can't change or remove it. Other changes to the dish leave it alone.
+  assert.strictEqual((await sendPhoto(regular.cookie, id, PNG)).status, 403);
+  assert.strictEqual((await callAs(regular.cookie, 'PATCH', `/dishes/${id}`, { photo: 'none' })).status, 403);
+  await call('PATCH', `/dishes/${id}`, { available: true });
+  assert.strictEqual(await photoNow(), first);
+
+  const second = (await (await sendPhoto(adminCookie, id, PNG, 'image/png')).json()).photo;
+  assert.notStrictEqual(second, first);
+  assert.strictEqual((await getPhoto(adminCookie, id, first)).status, 404);
+  assert.strictEqual((await getPhoto(adminCookie, id, second)).headers.get('content-type'), 'image/png');
+
+  // Not photos, whatever they're called.
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>';
+  assert.strictEqual((await sendPhoto(adminCookie, id, svg, 'image/jpeg')).status, 400);
+  assert.strictEqual((await sendPhoto(adminCookie, id, svg, 'image/svg+xml')).status, 400);
+  assert.strictEqual((await call('PUT', `/dishes/${id}/photo`, { photo: 'x' })).status, 400);
+  assert.strictEqual((await sendPhoto(adminCookie, id, Buffer.concat([JPEG, Buffer.alloc(3_000_000)]))).status, 413);
+  assert.strictEqual((await sendPhoto(adminCookie, 9999, JPEG)).status, 404);
+  assert.strictEqual((await call('PATCH', `/dishes/${id}`, { photo: first })).status, 400);
+  assert.strictEqual(await photoNow(), second);
+
+  assert.strictEqual((await call('PATCH', `/dishes/${id}`, { photo: 'none' })).body.photo, 'none');
+  assert.strictEqual((await getPhoto(adminCookie, id, second)).status, 404);
+  assert.strictEqual((await call('PATCH', `/dishes/${id}`, { photo: 'starter' })).body.photo, 'starter');
 });
 
 test('validation errors', async () => {
@@ -469,12 +522,12 @@ test('the Netlify function runs the same API', async () => {
     MAIL_FROM: '',
   });
   const { default: api } = await import('../netlify/functions/api.js');
-  const send = (method, url, { body, cookie = '' } = {}) =>
+  const send = (method, url, { body, cookie = '', type = 'application/json' } = {}) =>
     api(
       new Request(`https://app.test/api${url}`, {
         method,
-        headers: { 'Content-Type': 'application/json', cookie },
-        body: body && JSON.stringify(body),
+        headers: { 'Content-Type': type, cookie },
+        body: Buffer.isBuffer(body) ? body : body && JSON.stringify(body),
       }),
       { ip: '203.0.113.7', waitUntil() {} }
     );
@@ -490,6 +543,14 @@ test('the Netlify function runs the same API', async () => {
 
   assert.strictEqual((await (await send('GET', '/dishes', { cookie })).json())[0].name, menu[0].name);
   assert.strictEqual((await send('GET', '/reports?period=day&date=2026-12-17', { cookie })).status, 200);
+
+  // Photos go through it unharmed both ways.
+  const photoPath = `/dishes/${sobolo.id}/photo`;
+  const { photo } = await (await send('PUT', photoPath, { cookie, body: JPEG, type: 'image/jpeg' })).json();
+  const seen = await send('GET', `${photoPath}/${photo}`, { cookie });
+  assert.strictEqual(seen.headers.get('content-type'), 'image/jpeg');
+  assert.deepStrictEqual(Buffer.from(await seen.arrayBuffer()), JPEG);
+
   assert.strictEqual((await send('POST', '/logout', { cookie })).status, 204);
   assert.strictEqual((await send('GET', '/dishes', { cookie })).status, 401);
 });

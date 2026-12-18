@@ -1,8 +1,9 @@
 async function request(path, { method = 'GET', body } = {}) {
+  const isFile = body instanceof Blob;
   const res = await fetch('/api' + path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body && JSON.stringify(body),
+    headers: body ? { 'Content-Type': isFile ? body.type : 'application/json' } : undefined,
+    body: isFile ? body : body && JSON.stringify(body),
   });
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
@@ -23,6 +24,7 @@ export const api = {
   dishes: () => request('/dishes'),
   addDish: (dish) => request('/dishes', { method: 'POST', body: dish }),
   updateDish: (id, changes) => request(`/dishes/${id}`, { method: 'PATCH', body: changes }),
+  setDishPhoto: (id, photo) => request(`/dishes/${id}/photo`, { method: 'PUT', body: photo }),
   activeOrders: () => request('/orders'),
   // All of them, or with a `view` ({ period, date }) only those of one day, week, month or year.
   orderHistory: (view, before) => {

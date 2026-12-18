@@ -9,6 +9,7 @@ const db = createDb(getConnectionString(), { max: 3, idleTimeoutMillis: 10_000 }
 const { app } = createAppFromEnv({ db, appUrl: process.env.APP_URL || process.env.URL });
 
 const handle = serverless(app, {
+  binary: ['image/*'],
   request(req, event, context) {
     req.waitUntil = context.waitUntil;
   },

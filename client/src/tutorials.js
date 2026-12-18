@@ -107,13 +107,13 @@ export const ADMIN_TUTORIAL = [
     page: 'menu',
     target: '.menu-editor > .card',
     title: 'Add a dish',
-    text: 'Fill in the name, category and price, then select Add dish. Use the Extras category for things added to a meal, like more chicken or shito. Clients can order it straight away.',
+    text: 'Fill in the name, category and price, add a photo if you have one, then select Add dish. Use the Extras category for things added to a meal, like more chicken or shito. Clients can order it straight away.',
   },
   {
     page: 'menu',
     target: '.menu-rows li',
     title: 'Change a dish',
-    text: 'Change the price in its box, or select Edit to change everything else. Switch Available off when a dish runs out, and on again when it\'s back.',
+    text: 'Change the price in its box, or select Edit to change everything else, including the photo. Switch Available off when a dish runs out, and on again when it\'s back.',
   },
   {
     page: 'settings',

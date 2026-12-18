@@ -70,11 +70,13 @@ test/api.test.js
 - **History**: every order with its date, time and status, newest first. The admin sees one day, week, month or year at a time (Ghana time, by when the order was made). Order numbers never restart
 - **Notifications**: the admin sees how many new orders are waiting, and clients see how many of theirs became ready or completed. Sounds play for new and completed orders (admin) and ready orders (client); the numbers and the sound can each be turned off in **Settings**
 - **Reports** (admin): completed orders, sales, the most and least bought food, and a short analysis for a day, week, month or year (Ghana time)
-- **Menu**: add and edit dishes, change prices, and mark dishes as sold out
+- **Menu** (admin): add and edit dishes and their photos, change prices, and mark dishes as sold out
 
 Clients can change their name, and their password through an emailed link, in **Settings**.
 
-Dish photos are in `client/public/dishes`, and `client/src/dishPhotos.json` matches them to dishes by name, with the photographer and licence of each (shown under **Photo credits** on the menu). A dish without one shows the icon of its category.
+Only the admin can add, change or remove dish photos, under **Edit** on the menu page. The browser crops and shrinks them first, and they are kept in the database.
+
+The photos of the starter menu are in `client/public/dishes`, and `client/src/dishPhotos.json` matches them to dishes by name, with the photographer and licence of each (shown under **Photo credits** on the menu). A dish without one shows the icon of its category.
 
 The light or dark theme follows the device until someone picks one in **Settings**.
 
@@ -97,7 +99,9 @@ Prices are whole pesewas (100 = GH₵ 1).
 | POST | `/api/password/reset` | `{ token, password }` |
 | GET | `/api/dishes` | |
 | POST (admin) | `/api/dishes` | `{ name, category, price, description? }` |
-| PATCH (admin) | `/api/dishes/:id` | any of `name, description, category, price, available` |
+| PATCH (admin) | `/api/dishes/:id` | any of `name, description, category, price, available`, and `photo` as `none` (remove it) or `starter` (the original) |
+| PUT (admin) | `/api/dishes/:id/photo` | the JPEG, PNG or WebP file itself, up to 2 MB |
+| GET | `/api/dishes/:id/photo/:version` | |
 | GET (admin) | `/api/orders` (in progress) | |
 | GET | `/api/orders/history?before=` (50 per page; clients get their own) | |
 | POST (client) | `/api/orders` | `{ type, customer, items: [{ dishId, quantity }], notes? }`, plus `phone` and `location` for delivery |

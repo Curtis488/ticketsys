@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import { checkPassword, hashPassword, hashToken, newToken } from './auth.js';
 import { passwordEmail, welcomeEmail } from './mailer.js';
@@ -24,6 +25,19 @@ function isDate(v) {
   if (typeof v !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(v)) return false;
   const date = new Date(`${v}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v);
+}
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTO = '2mb'; // the app shrinks photos to far less than this before sending them
+
+// What kind of photo the bytes really are, whatever the sender called them. Null if it isn't one.
+function photoType(data) {
+  if (!Buffer.isBuffer(data)) return null;
+  const starts = (hex) => data.subarray(0, hex.length / 2).toString('hex') === hex;
+  if (starts('ffd8ff')) return 'image/jpeg';
+  if (starts('89504e470d0a1a0a')) return 'image/png';
+  if (starts('52494646') && data.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
 }
 
 const PRICE_ERROR = 'price must be between GH₵ 0 and GH₵ 10,000';
@@ -76,6 +90,10 @@ function validateDishPatch(body) {
   if ('available' in body) {
     value.available = body.available;
     if (typeof value.available !== 'boolean') errors.push('available must be true or false');
+  }
+  if ('photo' in body) {
+    value.photo = body.photo;
+    if (!['starter', 'none'].includes(value.photo)) errors.push('photo must be starter or none');
   }
   if (!Object.keys(value).length) errors.push('nothing to change');
   return { errors, value };
@@ -312,6 +330,27 @@ function apiRouter({ db, admin, mailer, appUrl }) {
     if (errors.length) return res.status(400).json({ errors });
     const dish = await db.updateDish(req.id, value);
     dish ? res.json(dish) : notFound(res);
+  });
+
+  // Checks for the admin before reading the photo.
+  router.put('/dishes/:id/photo', requireAdmin, express.raw({ type: PHOTO_TYPES, limit: MAX_PHOTO }), async (req, res) => {
+    const type = photoType(req.body);
+    if (!type) return res.status(400).json({ error: 'The photo must be a JPEG, PNG or WebP picture' });
+    const version = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, 16);
+    const dish = await db.setDishPhoto(req.id, { type, data: req.body, version });
+    dish ? res.json(dish) : notFound(res);
+  });
+
+  // A new photo gets a new address, so browsers can keep each one.
+  router.get('/dishes/:id/photo/:version', async (req, res) => {
+    const photo = await db.getDishPhoto(req.id, req.params.version);
+    if (!photo) return notFound(res);
+    res.set({
+      'Content-Type': photo.type,
+      'Cache-Control': 'private, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(photo.data);
   });
 
   // ---------- orders ----------

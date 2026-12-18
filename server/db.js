@@ -5,7 +5,7 @@ import pg from 'pg';
 const HISTORY_PAGE = 50;
 
 const USER_COLUMNS = 'id, name, email';
-const DISH_COLUMNS = 'id, name, description, category, price, available';
+const DISH_COLUMNS = 'id, name, description, category, price, available, photo';
 
 // One row per order, with its items and total.
 const SELECT_ORDERS = `
@@ -212,16 +212,38 @@ export function createDb(connectionString, poolOptions) {
       ),
 
     // Fields left out of `changes` keep their current value.
-    updateDish: (id, { name, description, category, price, available }) =>
+    updateDish: (id, { name, description, category, price, available, photo }) =>
       saveDish(
-        `UPDATE dishes
+        `WITH removed AS (DELETE FROM dish_photos WHERE dish_id = $1 AND $7::text IS NOT NULL)
+         UPDATE dishes
             SET name = coalesce($2, name),
                 description = coalesce($3, description),
                 category = coalesce($4, category),
                 price = coalesce($5, price),
-                available = coalesce($6, available)
+                available = coalesce($6, available),
+                photo = coalesce($7, photo)
           WHERE id = $1 RETURNING ${DISH_COLUMNS}`,
-        [id, name ?? null, description ?? null, category ?? null, price ?? null, available ?? null]
+        [id, name ?? null, description ?? null, category ?? null, price ?? null, available ?? null, photo ?? null]
+      ),
+
+    // Replaces the photo the dish had.
+    setDishPhoto: (id, { type, data, version }) =>
+      one(
+        `WITH dish AS (
+           UPDATE dishes SET photo = $2 WHERE id = $1 RETURNING ${DISH_COLUMNS}
+         ), stored AS (
+           INSERT INTO dish_photos (dish_id, type, data) SELECT id, $3, $4 FROM dish
+           ON CONFLICT (dish_id) DO UPDATE SET type = excluded.type, data = excluded.data
+         )
+         SELECT * FROM dish`,
+        [id, version, type, data]
+      ),
+
+    getDishPhoto: (id, version) =>
+      one(
+        `SELECT p.type, p.data FROM dish_photos p JOIN dishes d ON d.id = p.dish_id
+          WHERE d.id = $1 AND d.photo = $2`,
+        [id, version]
       ),
 
     // Orders still in progress, oldest first, as a kitchen queue.
