@@ -58,7 +58,7 @@ export const CLIENT_TUTORIAL = [
     page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you choose a light or dark theme, and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change your name, choose a light or dark theme, and log out.',
   },
 ];
 

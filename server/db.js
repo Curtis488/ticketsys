@@ -119,6 +119,8 @@ export function createDb(connectionString, poolOptions) {
         [name, email, passwordHash]
       ),
 
+    renameUser: (id, name) => one(`UPDATE users SET name = $2 WHERE id = $1 RETURNING ${USER_COLUMNS}`, [id, name]),
+
     getLogin: (email) =>
       one(`SELECT ${USER_COLUMNS}, password_hash AS "passwordHash" FROM users WHERE email = $1`, [email]),
 

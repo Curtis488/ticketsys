@@ -46,5 +46,5 @@ export default function App() {
   const onLoggedOut = () => signIn(null);
   if (user.role === 'admin') return <AdminApp user={user} onLoggedOut={onLoggedOut} />;
   // The key gives each account a fresh start, so one person's half-finished order never shows to the next.
-  return <ClientApp key={user.id} user={user} notice={notice} onLoggedOut={onLoggedOut} />;
+  return <ClientApp key={user.id} user={user} notice={notice} onUserChanged={setUser} onLoggedOut={onLoggedOut} />;
 }

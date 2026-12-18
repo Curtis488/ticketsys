@@ -13,6 +13,7 @@ async function request(path, { method = 'GET', body } = {}) {
 
 export const api = {
   me: () => request('/me').then((r) => r.user),
+  changeName: (name) => request('/me', { method: 'PATCH', body: { name } }).then((r) => r.user),
   register: (account) => request('/register', { method: 'POST', body: account }), // { user, emailSent }
   login: (credentials) => request('/login', { method: 'POST', body: credentials }).then((r) => r.user),
   logout: () => request('/logout', { method: 'POST' }),

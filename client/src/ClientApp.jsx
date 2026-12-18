@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Shell from './components/Shell.jsx';
+import ChangeName from './components/ChangeName.jsx';
 import ChangePassword from './components/ChangePassword.jsx';
 import NewOrder from './components/NewOrder.jsx';
 import OrderHistory from './components/OrderHistory.jsx';
@@ -10,7 +11,7 @@ import { useDraft } from './useDraft.js';
 import { useOrderUpdates } from './useOrderUpdates.js';
 import { useDishes } from './useDishes.js';
 
-export default function ClientApp({ user, notice, onLoggedOut }) {
+export default function ClientApp({ user, notice, onUserChanged, onLoggedOut }) {
   const [page, setPage] = useState('new');
   const [showNotice, setShowNotice] = useState(true);
   // Kept here so a half-finished order survives a look at another page.
@@ -47,7 +48,12 @@ export default function ClientApp({ user, notice, onLoggedOut }) {
         sounds: { ready: 'Order ready' },
       }}
       onLoggedOut={onLoggedOut}
-      settings={<ChangePassword email={user.email} />}
+      settings={
+        <>
+          <ChangeName name={user.name} onChanged={onUserChanged} />
+          <ChangePassword email={user.email} />
+        </>
+      }
     >
       {notice && showNotice && (
         <div

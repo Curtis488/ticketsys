@@ -289,6 +289,12 @@ function apiRouter({ db, admin, mailer, appUrl }) {
   // Everything below needs an account.
   router.use((req, res, next) => (req.user ? next() : res.status(401).json({ error: 'Please log in' })));
 
+  router.patch('/me', requireClient, async (req, res) => {
+    const name = str(req.body.name, 100);
+    if (!name) return res.status(400).json({ errors: ['name is required'] });
+    res.json({ user: asClient(await db.renameUser(req.user.id, name)) });
+  });
+
   // ---------- menu ----------
 
   router.get('/dishes', async (req, res) => {

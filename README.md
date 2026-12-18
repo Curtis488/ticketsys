@@ -72,6 +72,8 @@ test/api.test.js
 - **Reports** (admin): completed orders, sales, the most and least bought food, and a short analysis for a day, week, month or year (Ghana time)
 - **Menu**: add and edit dishes, change prices, and mark dishes as sold out
 
+Clients can change their name, and their password through an emailed link, in **Settings**.
+
 The light or dark theme follows the device until someone picks one in **Settings**.
 
 A guided tutorial opens the first time each person logs in on a device, and again from **Settings**.

@@ -450,3 +450,19 @@ test('the Netlify function runs the same API', async () => {
   assert.strictEqual((await send('POST', '/logout', { cookie })).status, 204);
   assert.strictEqual((await send('GET', '/dishes', { cookie })).status, 401);
 });
+
+test('clients can change their own name', async () => {
+  const esi = await register('esi');
+  const placed = await callAs(esi.cookie, 'POST', '/orders', order([{ dishId: sobolo.id, quantity: 1 }]));
+  const renamed = await callAs(esi.cookie, 'PATCH', '/me', { name: '  Esi Boateng ', email: 'new@example.com', role: 'admin' });
+  assert.strictEqual(renamed.status, 200);
+  assert.deepStrictEqual(renamed.body.user, { ...esi.user, name: 'Esi Boateng' }); // nothing else changes
+  assert.deepStrictEqual((await callAs(esi.cookie, 'GET', '/me')).body.user, renamed.body.user);
+  const seen = (await call('GET', '/orders')).body.find((o) => o.id === placed.body.id);
+  assert.strictEqual(seen.clientName, 'Esi Boateng');
+
+  assert.strictEqual((await callAs(esi.cookie, 'PATCH', '/me', { name: '   ' })).status, 400);
+  assert.strictEqual((await callAs('', 'PATCH', '/me', { name: 'X' })).status, 401);
+  assert.strictEqual((await callAs(adminCookie, 'PATCH', '/me', { name: 'X' })).status, 403);
+  assert.strictEqual((await callAs(regular.cookie, 'GET', '/me')).body.user.name, 'regular');
+});
