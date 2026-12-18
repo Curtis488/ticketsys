@@ -1,22 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Banknote, Calculator, ChevronLeft, ChevronRight, CircleCheck, CircleX, Lightbulb } from 'lucide-react';
+import { Banknote, Calculator, CircleCheck, CircleX, Lightbulb } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../api.js';
-import { analyse, periodLabel } from '../report.js';
+import { analyse } from '../report.js';
 import { formatAmount, formatPrice } from '../util.js';
 import PageHead from './PageHead.jsx';
+import PeriodPicker, { CURRENT_DAY } from './PeriodPicker.jsx';
 import SalesChart from './SalesChart.jsx';
 import { Badge } from './ui/badge.jsx';
-import { Button } from './ui/button.jsx';
-import { Segmented } from './ui/segmented.jsx';
 
 const REFRESH_MS = 30000;
-const PERIODS = { day: 'Day', week: 'Week', month: 'Month', year: 'Year' };
 const LIST_LENGTH = 5;
 
 export default function Reports() {
-  // Without a date, the server reports on the period we're in now.
-  const [view, setView] = useState({ period: 'day', date: undefined });
+  const [view, setView] = useState(CURRENT_DAY);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
 
@@ -40,42 +37,10 @@ export default function Reports() {
     };
   }, [view]);
 
-  const move = (date) => setView({ period: view.period, date });
-
   return (
     <div className="reports">
       <PageHead title="Reports" text="Completed orders, sales and popular food. Orders count on the day they are completed." />
-      <div className="report-controls">
-        <Segmented
-          label="Period"
-          className="max-md:w-full"
-          options={PERIODS}
-          value={view.period}
-          onChange={(period) => setView({ period })}
-        />
-        {report && (
-          <div className="report-dates">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={`Previous ${report.period}`}
-              onClick={() => move(report.previousDate)}
-            >
-              <ChevronLeft />
-            </Button>
-            <strong aria-live="polite">{periodLabel(report)}</strong>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={`Next ${report.period}`}
-              disabled={!report.nextDate}
-              onClick={() => move(report.nextDate)}
-            >
-              <ChevronRight />
-            </Button>
-          </div>
-        )}
-      </div>
+      <PeriodPicker view={view} shown={report} onChange={setView} />
       {error && <p className="error" role="alert">{error}</p>}
       {report && <Report report={report} />}
     </div>

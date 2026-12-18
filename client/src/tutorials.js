@@ -93,9 +93,9 @@ export const ADMIN_TUTORIAL = [
   },
   {
     page: 'history',
-    target: 'nav [aria-current]',
+    target: '.report-controls',
     title: 'Look back at past orders',
-    text: 'Order history lists every order, newest first, with who ordered it, the date, the total and the status. Reopen brings back one that was completed or cancelled by mistake.',
+    text: 'Order history shows the orders made in a day, week, month or year, newest first. Use the arrows to see earlier ones. Order numbers keep counting up and never restart. Reopen brings back one that was completed or cancelled by mistake.',
   },
   {
     page: 'reports',

@@ -320,18 +320,29 @@ function apiRouter({ db, admin, mailer, appUrl }) {
     res.json(await db.listActiveOrders());
   });
 
-  // The admin sees every order; clients see their own.
+  function periodErrors({ period, date }) {
+    const errors = [];
+    if (!REPORT_PERIODS.includes(period)) errors.push(`period must be one of ${REPORT_PERIODS.join(', ')}`);
+    if (date !== undefined && !isDate(date)) errors.push('date must look like 2026-12-17');
+    return errors;
+  }
+
+  // The admin sees every order, or those of one day, week, month or year; clients see their own.
   router.get('/orders/history', async (req, res) => {
     const before = req.query.before === undefined ? MAX_ID : Number(req.query.before);
     if (!isIntBetween(before, 1, MAX_ID)) return res.status(400).json({ errors: ['before must be an order number'] });
-    res.json(await db.listOrderHistory(before, req.user.role === 'admin' ? null : req.user.id));
+    const isAdmin = req.user.role === 'admin';
+    if (isAdmin && req.query.period !== undefined) {
+      const errors = periodErrors(req.query);
+      if (errors.length) return res.status(400).json({ errors });
+      return res.json(await db.listPeriodOrders(req.query.period, req.query.date ?? null, before));
+    }
+    res.json(await db.listOrderHistory(before, isAdmin ? null : req.user.id));
   });
 
   router.get('/reports', requireAdmin, async (req, res) => {
     const { period, date } = req.query;
-    const errors = [];
-    if (!REPORT_PERIODS.includes(period)) errors.push(`period must be one of ${REPORT_PERIODS.join(', ')}`);
-    if (date !== undefined && !isDate(date)) errors.push('date must look like 2026-12-17');
+    const errors = periodErrors(req.query);
     if (errors.length) return res.status(400).json({ errors });
     res.json(await db.getReport(period, date ?? null));
   });

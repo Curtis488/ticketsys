@@ -24,7 +24,11 @@ export const api = {
   addDish: (dish) => request('/dishes', { method: 'POST', body: dish }),
   updateDish: (id, changes) => request(`/dishes/${id}`, { method: 'PATCH', body: changes }),
   activeOrders: () => request('/orders'),
-  orderHistory: (before) => request(`/orders/history${before ? `?before=${before}` : ''}`),
+  // All of them, or with a `view` ({ period, date }) only those of one day, week, month or year.
+  orderHistory: (view, before) => {
+    const given = Object.entries({ ...view, before }).filter(([, value]) => value !== undefined);
+    return request(`/orders/history?${new URLSearchParams(given)}`);
+  },
   report: (period, date) => request(`/reports?period=${period}${date ? `&date=${date}` : ''}`),
   createOrder: (order) => request('/orders', { method: 'POST', body: order }),
   setOrderStatus: (id, status) => request(`/orders/${id}`, { method: 'PATCH', body: { status } }),

@@ -317,6 +317,49 @@ test('reports add up completed orders for each period', async () => {
   }
 });
 
+test('the admin can look at order history by day, week, month or year', async () => {
+  const sql = new pg.Client({ connectionString: testUrl });
+  await sql.connect();
+  const place = async (time) => {
+    const { body } = await call('POST', '/orders', order([{ dishId: jollof.id, quantity: 1 }]));
+    await sql.query('UPDATE orders SET created_at = $2 WHERE id = $1', [body.id, time]);
+    return body.id;
+  };
+  // 2021-02-10 is a Wednesday; its week starts on Monday the 8th.
+  const monday = await place('2021-02-08T00:00:00Z');
+  const tuesday = await place('2021-02-09T23:59:59Z');
+  const wednesday = await place('2021-02-10T00:00:00Z');
+  const later = await place('2021-02-28T12:00:00Z');
+  const december = await place('2021-12-31T23:59:59Z');
+  assert.deepStrictEqual([tuesday, wednesday, december], [monday + 1, monday + 2, monday + 4]); // numbers carry on
+
+  const history = async (period, extra = '&date=2021-02-10') => (await call('GET', `/orders/history?period=${period}${extra}`)).body;
+  const ids = (page) => page.orders.map((o) => o.id);
+  const day = await history('day');
+  assert.deepStrictEqual(ids(day), [wednesday]);
+  assert.deepStrictEqual(
+    [day.from, day.previousDate, day.nextDate, day.count, day.hasMore],
+    ['2021-02-10T00:00:00', '2021-02-09', '2021-02-11', 1, false]
+  );
+  assert.deepStrictEqual(ids(await history('week')), [wednesday, tuesday, monday]);
+  assert.deepStrictEqual(ids(await history('month')), [later, wednesday, tuesday, monday]);
+  assert.deepStrictEqual(ids(await history('year')), [december, later, wednesday, tuesday, monday]);
+  assert.deepStrictEqual(ids(await history('week', `&date=2021-02-10&before=${tuesday}`)), [monday]);
+  assert.deepStrictEqual(ids(await history('day', '&date=2021-02-11')), []);
+
+  const fresh = (await call('POST', '/orders', order([{ dishId: jollof.id, quantity: 1 }]))).body.id;
+  const today = await history('day', '');
+  assert.deepStrictEqual([ids(today)[0], today.inProgress, today.nextDate], [fresh, true, null]);
+
+  for (const query of ['?period=hour', '?period=day&date=2021-02-30']) {
+    assert.strictEqual((await call('GET', `/orders/history${query}`)).status, 400, query);
+  }
+  // It gives clients nothing extra.
+  const own = (await callAs((await register('yaa')).cookie, 'GET', '/orders/history?period=year&date=2021-02-10')).body;
+  assert.deepStrictEqual(own, { orders: [], hasMore: false });
+  await sql.end();
+});
+
 test('the admin login', async () => {
   assert.strictEqual((await login('NAME@restaurant.admin', ADMIN.password)).body.user.role, 'admin');
   assert.strictEqual((await login(ADMIN.email, 'wrong')).status, 401);

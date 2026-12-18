@@ -21,10 +21,8 @@ const SELECT_ORDERS = `
 // The length of one bar in the sales chart.
 const REPORT_STEPS = { day: '1 hour', week: '1 day', month: '1 day', year: '1 month' };
 
-// Totals for the day, week, month or year ($1) containing a date ($2, or today), in Ghana time.
-// Orders count from when they were completed, which is the last time their status changed.
-// A period still in progress is compared with the previous one up to the same point.
-const SELECT_REPORT = `
+// The day, week, month or year ($1) containing a date ($2, or today), in Ghana time.
+const PERIOD = `
   WITH clock AS (
     SELECT now() AT TIME ZONE 'Africa/Accra' AS now_local, ('1 ' || $1)::interval AS step
   ), bounds AS (
@@ -36,7 +34,21 @@ const SELECT_REPORT = `
                 THEN least(since - step + (now_local - since), since) ELSE since END AS prev_until,
            now_local
       FROM bounds
-  ), finished AS (
+  )`;
+
+const PERIOD_COLUMNS = `$1 AS period, since AS "from", in_progress AS "inProgress",
+         (until - interval '1 day')::timestamp AS "lastDay",
+         prev_since::date AS "previousDate",
+         CASE WHEN until <= now_local THEN until::date END AS "nextDate"`;
+
+const SELECT_PERIOD = `${PERIOD}
+  SELECT ${PERIOD_COLUMNS}, since AT TIME ZONE 'Africa/Accra' AS since, until AT TIME ZONE 'Africa/Accra' AS until
+    FROM period`;
+
+// Totals for one period.
+// Orders count from when they were completed, which is the last time their status changed.
+// A period still in progress is compared with the previous one up to the same point.
+const SELECT_REPORT = `${PERIOD}, finished AS (
     SELECT o.id, o.type, o.status, o.updated_at AT TIME ZONE 'Africa/Accra' AS at,
            (SELECT sum(i.price * i.quantity) FROM order_items i WHERE i.order_id = o.id) AS total
       FROM orders o, period
@@ -46,10 +58,7 @@ const SELECT_REPORT = `
   ), done AS (
     SELECT finished.* FROM finished, period WHERE status = 'completed' AND at >= since
   )
-  SELECT $1 AS period, since AS "from", in_progress AS "inProgress",
-         (until - interval '1 day')::timestamp AS "lastDay",
-         prev_since::date AS "previousDate",
-         CASE WHEN until <= now_local THEN until::date END AS "nextDate",
+  SELECT ${PERIOD_COLUMNS},
          (SELECT count(*) FROM done) AS orders,
          (SELECT coalesce(sum(total), 0) FROM done) AS revenue,
          (SELECT count(*) FROM finished WHERE status = 'cancelled' AND at >= since) AS cancelled,
@@ -233,6 +242,21 @@ export function createDb(connectionString, poolOptions) {
         [before, userId]
       );
       return { orders: rows.slice(0, HISTORY_PAGE), hasMore: rows.length > HISTORY_PAGE };
+    },
+
+    // Every order made in a period, newest first, one page at a time like listOrderHistory.
+    async listPeriodOrders(period, date, before) {
+      const { info } = await one(`SELECT row_to_json(p) AS info FROM (${SELECT_PERIOD}) p`, [period, date]);
+      const { since, until, ...dates } = info;
+      const [{ count }, { rows }] = await Promise.all([
+        one('SELECT count(*)::int AS count FROM orders WHERE created_at >= $1 AND created_at < $2', [since, until]),
+        pool.query(
+          `${SELECT_ORDERS} WHERE o.id < $1 AND o.created_at >= $2 AND o.created_at < $3
+           GROUP BY o.id ORDER BY o.id DESC LIMIT ${HISTORY_PAGE + 1}`,
+          [before, since, until]
+        ),
+      ]);
+      return { ...dates, count, orders: rows.slice(0, HISTORY_PAGE), hasMore: rows.length > HISTORY_PAGE };
     },
 
     async getReport(period, date) {

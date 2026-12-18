@@ -67,7 +67,7 @@ test/api.test.js
 - **Ticket**: check the order, choose dine-in, takeaway or delivery, and create the ticket
 - **Receipt**: every order has a printable receipt (**View receipt**); the restaurant's name and phone number on it are set in `client/src/util.js`
 - **Orders**: tickets move `new → preparing → ready → completed`, or are cancelled; refreshes every 5 seconds
-- **History**: every order with its date, time and status, newest first
+- **History**: every order with its date, time and status, newest first. The admin sees one day, week, month or year at a time (Ghana time, by when the order was made). Order numbers never restart
 - **Notifications**: the admin sees how many new orders are waiting, and clients see how many of theirs became ready or completed. Sounds play for new and completed orders (admin) and ready orders (client); the numbers and the sound can each be turned off in **Settings**
 - **Reports** (admin): completed orders, sales, the most and least bought food, and a short analysis for a day, week, month or year (Ghana time)
 - **Menu**: add and edit dishes, change prices, and mark dishes as sold out
