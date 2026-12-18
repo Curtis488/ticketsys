@@ -9,7 +9,7 @@ export default function ReceiptButton({ order }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}><ReceiptText aria-hidden="true" />View receipt</Button>
+      <Button variant="outline" data-tour="receipt" onClick={() => setOpen(true)}><ReceiptText aria-hidden="true" />View receipt</Button>
       {open && <ReceiptDialog order={order} onClose={() => setOpen(false)} />}
     </>
   );

@@ -73,7 +73,7 @@ function Notifications({ text, numbers, sounds, numbersOn, onNumbersOn }) {
 
   const row = 'flex items-center justify-between gap-4 border-t py-3 last:pb-0';
   return (
-    <SettingsCard icon={Bell} title="Notifications">
+    <SettingsCard icon={Bell} title="Notifications" data-tour="notifications">
       <p>{text}</p>
       <ul className="w-full">
         <li className={row}>

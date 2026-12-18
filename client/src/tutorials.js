@@ -28,44 +28,68 @@ export const CLIENT_TUTORIAL = [
     page: 'ticket',
     target: '.cart button[type="submit"]',
     title: 'Send your order',
-    text: 'Check the total, then select Create ticket. Your order goes straight to the kitchen and you get an order number and a receipt.',
+    text: 'Check the total, then select Create ticket. Your order goes straight to the kitchen and you get an order number, like #0012.',
   },
   {
     page: 'history',
     target: 'nav [aria-current]',
     title: 'Follow your order',
-    text: 'My orders shows everything you\'ve ordered. A number here tells you when an order is ready or completed, and a sound plays when it is ready. The status updates by itself: New, Preparing, Ready, then Completed. View receipt shows the bill, which you can print. You can cancel an order while it is still New.',
+    text: 'My orders shows everything you\'ve ordered. Each order moves from New to Preparing, Ready, then Completed, and updates by itself. You can cancel an order while it is still New.',
+  },
+  {
+    page: 'history',
+    target: '.history [data-tour="receipt"]',
+    title: 'See and print your receipt',
+    text: 'Every order in My orders has a View receipt button. The receipt shows the bill, and you can print it or save it as a PDF. Once the order is completed, it has a PAID stamp under the total.',
+  },
+  {
+    page: 'settings',
+    target: '[data-tour="notifications"]',
+    title: 'Know when your food is ready',
+    text: 'While the app is open, a sound plays when your order is ready, and My orders shows a number when one is ready or completed. Turn either one off here.',
   },
   {
     page: 'settings',
     target: '[data-tour="password"]',
     title: 'Change your password',
-    text: 'Open Settings to do this. We email you a link to confirm it\'s you. Your password only changes after you open that link and choose a new one.',
+    text: 'Open Settings to do this. We email you a link to confirm it\'s you. Your password only changes after you open that link and choose a new one. If you can\'t log in, select Forgot password? on the login page.',
   },
   {
     page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, choose your notifications, and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you choose a light or dark theme, and log out.',
   },
 ];
 
 export const ADMIN_TUTORIAL = [
   {
     title: 'Welcome to the admin side',
-    text: 'This short tour shows you how to handle orders and keep the menu up to date. Nothing is changed while you look around.',
+    text: 'This short tour shows you how to handle orders, check your sales and keep the menu up to date. Nothing is changed while you look around.',
   },
   {
     page: 'orders',
     target: '.board section:first-child h2',
     title: 'New orders arrive here',
-    text: 'Orders from clients appear under New by themselves, oldest first. The number in the menu is how many are waiting, and a sound plays for each new one. The page refreshes every 5 seconds, so you can leave it open in the kitchen.',
+    text: 'Orders from clients appear under New by themselves, oldest first. The page refreshes every 5 seconds, so you can leave it open in the kitchen.',
+  },
+  {
+    page: 'orders',
+    target: '.board .ticket',
+    title: 'What a ticket shows',
+    text: 'Each ticket has the order number, the customer\'s name or table, the food, any notes and the total. Delivery orders also show the location and phone number, and you can tap the number to call.',
   },
   {
     page: 'orders',
     target: '.board .ticket .actions',
     title: 'Move an order along',
-    text: 'Use the buttons on each ticket: Start preparing, Mark ready, then Complete. The client sees each change. View receipt opens the bill to print. If you press the wrong one, use the Back button. Cancel asks you to confirm first.',
+    text: 'Use the buttons on each ticket: Start preparing, Mark ready, then Complete. The client sees each change. If you press the wrong one, use the Back button. Cancel asks you to confirm first.',
+  },
+  {
+    page: 'orders',
+    target: '.board [data-tour="receipt"]',
+    title: 'Print a receipt',
+    text: 'View receipt on any ticket opens the bill, ready to print. Once you complete the order, its receipt has a PAID stamp under the total. You can still open it later from Order history.',
   },
   {
     page: 'history',
@@ -77,13 +101,13 @@ export const ADMIN_TUTORIAL = [
     page: 'reports',
     target: '.report-controls',
     title: 'See how business is going',
-    text: 'Reports shows completed orders, money made, and the most and least bought food. Choose day, week, month or year, and use the arrows to look back at earlier ones.',
+    text: 'Reports shows completed and cancelled orders, money made, a sales chart, a short analysis, and the most and least bought food. Choose day, week, month or year, and use the arrows to look back at earlier ones.',
   },
   {
     page: 'menu',
     target: '.menu-editor > .card',
     title: 'Add a dish',
-    text: 'Fill in the name, category and price, then select Add dish. Clients can order it straight away.',
+    text: 'Fill in the name, category and price, then select Add dish. Use the Extras category for things added to a meal, like more chicken or shito. Clients can order it straight away.',
   },
   {
     page: 'menu',
@@ -93,8 +117,14 @@ export const ADMIN_TUTORIAL = [
   },
   {
     page: 'settings',
+    target: '[data-tour="notifications"]',
+    title: 'Hear new orders',
+    text: 'A sound plays for each new order and each completed one, and Orders shows how many new ones are waiting. Turn the sounds or the number off here.',
+  },
+  {
+    page: 'settings',
     target: '[data-tour="tutorial"]',
     title: 'That\'s it!',
-    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you change the theme, choose your notifications, and log out.',
+    text: 'Forgot something? Open Settings and select Start tutorial to see this tour again. Settings is also where you choose a light or dark theme, and log out.',
   },
 ];
