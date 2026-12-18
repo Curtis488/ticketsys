@@ -34,6 +34,9 @@
 :root {
   color-scheme: light;
   --bg: #f3f5f8;
+  --weave: #b98a2c2e; /* the pattern behind the pages, and the glows in its corners */
+  --glow-gold: #e9b94a47;
+  --glow-blue: #4b7fca33;
   --card: #fff;
   --field: #fff;
   --hover: #edf1f6;
@@ -70,6 +73,9 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0f141c;
+  --weave: #d9b25a17;
+  --glow-gold: #c9a24b21;
+  --glow-blue: #2f5f9f40;
   --card: #171e29;
   --field: #1e2734;
   --hover: #283345;
@@ -130,6 +136,20 @@
 }
 
 @layer components {
+/* Behind every page, and still while it scrolls: soft glows, and a kente weave that is faintest where the text is. */
+body::before, body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body::before {
+  background:
+    radial-gradient(60vmax 45vmax at 100% 0, var(--glow-gold), transparent),
+    radial-gradient(60vmax 50vmax at 0 100%, var(--glow-blue), transparent);
+}
+body::after {
+  background: var(--weave);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath d='M2 4h44v4h-44zM2 14h44v2h-44zM2 32h44v2h-44zM2 40h44v4h-44zM50 52h44v4h-44zM50 62h44v2h-44zM50 80h44v2h-44zM50 88h44v4h-44zM52 2v44h4v-44zM62 2v44h2v-44zM80 2v44h2v-44zM88 2v44h4v-44zM4 50v44h4v-44zM14 50v44h2v-44zM32 50v44h2v-44zM40 50v44h4v-44zM18 21h12v6h-12zM66 69h12v6h-12zM69 18h6v12h-6zM21 66h6v12h-6z'/%3E%3C/svg%3E") 50% 0 / 72px,
+    linear-gradient(90deg, #000, #0006 25% 75%, #000);
+  mask-composite: intersect;
+}
 main { max-width: 1280px; margin: 0 auto; padding: 28px 24px 48px; }
 .card { padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
 .muted { color: var(--muted); font-size: 15px; font-weight: 400; }
@@ -315,6 +335,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 28px 24px 48px; }
 
 /* Prints only the open receipt. It fits an 80mm receipt printer as well as A4. */
 @media print {
+  body::before, body::after { display: none; }
   @page { margin: 5mm; }
   body:has(> .receipt-dialog) { background: #fff; }
   body:has(> .receipt-dialog) > #root, .receipt-buttons { display: none; }
